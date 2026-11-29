@@ -13,6 +13,11 @@ struct HistoryPoint: Identifiable {
 final class VitalsStore: ObservableObject {
     @Published private(set) var snapshot = Snapshot()
     @Published private(set) var history: [HistoryPoint] = []
+    /// °C from macmon, when it is installed. nil when unavailable.
+    @Published private(set) var cpuTemp: Double?
+    @Published private(set) var gpuTemp: Double?
+    @Published private(set) var temperatureAvailable = TemperatureReader.isAvailable
+    private let temperature = TemperatureReader()
     /// Processes are only read while the details window is open.
     var wantsProcesses = false { didSet { if wantsProcesses && !oldValue { refresh() } } }
 
@@ -25,6 +30,13 @@ final class VitalsStore: ObservableObject {
     private let historyLength = 90   // 3 minutes at 2 s
 
     func start() {
+        temperature.onReading = { [weak self] reading in
+            Task { @MainActor in
+                self?.cpuTemp = reading.cpu
+                self?.gpuTemp = reading.gpu
+            }
+        }
+        startTemperature()
         // Prime the CPU counters so the first visible reading is a real delta.
         queue.async { [sampler] in _ = sampler.sample(includeProcesses: false) }
         queue.asyncAfter(deadline: .now() + 0.5) { [weak self] in
@@ -34,6 +46,19 @@ final class VitalsStore: ObservableObject {
             Task { @MainActor in self?.refresh() }
         }
         timer?.tolerance = 0.3
+    }
+
+    /// Starts the macmon reader if it is (now) installed. Safe to call again, e.g. each time the menu opens.
+    func startTemperature() {
+        temperatureAvailable = TemperatureReader.isAvailable
+        if temperatureAvailable { temperature.start() }
+    }
+
+    func stopTemperature() { temperature.stop() }
+
+    var temperatureLabel: String? {
+        guard let cpu = cpuTemp else { return nil }
+        return String(format: "%.0f °C", cpu)
     }
 
     func refresh() {

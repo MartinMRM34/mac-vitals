@@ -11,12 +11,13 @@ A tiny floating gauge for your Mac's CPU, memory and temperature. It lives in th
 - **Outer ring:** CPU use
 - **Inner ring:** memory in use
 - **Centre dot:** green when normal, blue when warm, red when hot (macOS thermal state, or memory pressure if that is worse)
+- **Optional °C:** install [macmon](https://github.com/vladkens/macmon) and Mac Vitals shows CPU and GPU temperatures too
 
 ## Features
 
 - Floating 64 pt gauge in any screen corner, on every desktop and over full-screen apps
 - Clicks pass straight through it, and it fades away when your pointer moves over it
-- Live mini gauge in the menu bar, with optional numbers (`13% · 27.6G`)
+- Live mini gauge in the menu bar, with optional numbers (`13% · 27.6G · 52°`)
 - Details window: CPU and memory gauges, a 3-minute history chart, Activity Monitor–style memory breakdown, memory pressure, thermal state, swap and load, and your busiest apps by CPU or memory
 - Open at Login
 - Menu bar only: no Dock icon, nothing in the app switcher
@@ -24,6 +25,16 @@ A tiny floating gauge for your Mac's CPU, memory and temperature. It lives in th
 - Universal: Apple silicon and Intel, macOS 14 Sonoma or later
 
 ## Install
+
+### With Homebrew
+
+```bash
+brew install --cask martinmrm34/tap/mac-vitals
+```
+
+That's it: the cask clears macOS's download quarantine for you, so there is no "Open Anyway" step. Update later with `brew upgrade --cask mac-vitals`.
+
+### Manually
 
 1. Download **MacVitals-x.y.z.dmg** from the [latest release](../../releases/latest).
 2. Open it and drag **Mac Vitals** into **Applications**.
@@ -46,13 +57,21 @@ The gauge appears in the top-right corner, and its icon appears in the menu bar.
 | Gauge Position | Top right, top left, bottom right or bottom left |
 | Show Numbers in Menu Bar | Adds `CPU% · GB used` next to the menu bar icon |
 | Open Details… (⌘D) | The full window with history, memory breakdown and top apps |
+| Show Temperature in °C… | Shown until macmon is installed; explains how to add it |
 | Open at Login | Starts Mac Vitals when you log in |
 
 ## About the readings
 
 - **CPU** is the share of all cores in use over the last 2 seconds, split into user and system time.
 - **Memory used** is app memory + wired + compressed, the same as Activity Monitor's "Memory Used". Cached files are not counted, because macOS frees them the moment an app needs the space.
-- **Temperature** is macOS's own thermal state (Normal, Fair, Serious, Critical). Apple silicon doesn't expose sensor temperatures in degrees to apps without admin rights, so Mac Vitals shows the level macOS itself uses to decide when to slow the chip down.
+- **Temperature** is macOS's own thermal state (Normal, Fair, Serious, Critical): the level macOS itself uses to decide when to slow the chip down. That is what colours the centre dot.
+- **Temperature in °C (optional).** Apple silicon only shares sensor temperatures with admin tools. The free, open-source [macmon](https://github.com/vladkens/macmon) reads them without a password. Install it and Mac Vitals picks it up automatically (open the menu once, or relaunch):
+
+  ```bash
+  brew install macmon
+  ```
+
+  CPU °C then appears in the menu, the menu bar numbers and the details window, with GPU °C beside it. Mac Vitals runs `macmon pipe` in the background every 2 seconds and stops it when you quit.
 - **Top apps** lists your own apps. macOS only lets admin tools read system processes such as WindowServer.
 
 ## Build from source

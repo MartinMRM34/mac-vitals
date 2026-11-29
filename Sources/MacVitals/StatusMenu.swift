@@ -34,7 +34,8 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         if showNumbers {
             let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
             button.attributedTitle = NSAttributedString(
-                string: String(format: " %.0f%% · %@G", s.cpuTotal, Format.gigabytes(s.memUsed)),
+                string: String(format: " %.0f%% · %@G", s.cpuTotal, Format.gigabytes(s.memUsed))
+                + (store.cpuTemp.map { String(format: " · %.0f°", $0) } ?? ""),
                 attributes: [.font: font])
         } else {
             button.title = ""
@@ -43,10 +44,11 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        store.startTemperature()   // picks up macmon if it was installed since launch
         let s = store.snapshot
         summary.attributedTitle = NSAttributedString(
             string: String(format: "CPU %.0f%%  ·  RAM %@ of %@  ·  %@", s.cpuTotal,
-                           Format.bytes(s.memUsed), Format.bytes(s.memTotal), s.thermalLabel),
+                           Format.bytes(s.memUsed), Format.bytes(s.memTotal), store.temperatureLabel ?? s.thermalLabel),
             attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular)])
         menu.addItem(summary)
         menu.addItem(.separator())
@@ -73,6 +75,12 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         numbers.state = showNumbers ? .on : .off
         menu.addItem(numbers)
 
+        if !store.temperatureAvailable {
+            let temp = NSMenuItem(title: "Show Temperature in °C…", action: #selector(explainTemperature), keyEquivalent: "")
+            temp.target = self
+            menu.addItem(temp)
+        }
+
         let details = NSMenuItem(title: "Open Details…", action: #selector(details), keyEquivalent: "d")
         details.target = self
         menu.addItem(details)
@@ -95,6 +103,32 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     }
     @objc private func toggleNumbers() { showNumbers.toggle() }
     @objc private func details() { openDetails() }
+    @objc private func explainTemperature() {
+        let alert = NSAlert()
+        alert.messageText = "Show temperature in °C"
+        alert.informativeText = """
+        Apple silicon only shares sensor temperatures with admin tools. The free, open-source \
+        macmon reads them without a password, and Mac Vitals uses it automatically once it is installed.
+
+        Install it with Homebrew in Terminal:
+            brew install macmon
+
+        Then open this menu again.
+        """
+        alert.addButton(withTitle: "Copy Command")
+        alert.addButton(withTitle: "About macmon")
+        alert.addButton(withTitle: "Close")
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString("brew install macmon", forType: .string)
+        case .alertSecondButtonReturn:
+            NSWorkspace.shared.open(URL(string: "https://github.com/vladkens/macmon")!)
+        default: break
+        }
+    }
+
     @objc private func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(nil)

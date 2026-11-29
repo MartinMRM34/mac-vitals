@@ -16,6 +16,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !UserDefaults.standard.bool(forKey: "overlayHidden") { overlay.show() }
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        store.stopTemperature()
+    }
+
     func showDetails() {
         if detailsWindow == nil {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 760),

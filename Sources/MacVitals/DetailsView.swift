@@ -54,8 +54,10 @@ struct DetailsView: View {
                 HStack(spacing: 10) {
                     chip("Memory pressure", s.pressureLabel, level: s.pressure >= 4 ? .hot : s.pressure >= 2 ? .warm : .ok,
                          hint: "\(Int((Double(s.memFree + s.memCached) / Double(max(1, s.memTotal)) * 100).rounded()))% available")
-                    chip("Thermal", s.thermalLabel, level: s.thermal == .nominal ? .ok : s.thermal == .fair ? .warm : .hot,
-                         hint: "macOS state")
+                    chip("Thermal", store.temperatureLabel ?? s.thermalLabel,
+                         level: s.thermal == .nominal ? .ok : s.thermal == .fair ? .warm : .hot,
+                         hint: store.cpuTemp == nil ? "macOS state"
+                             : "\(s.thermalLabel)" + (store.gpuTemp.map { String(format: " · GPU %.0f°", $0) } ?? ""))
                     chip("Swap", Format.bytes(s.swapUsed), level: s.swapUsed > 4 << 30 ? .hot : s.swapUsed > 512 << 20 ? .warm : .ok,
                          hint: String(format: "load %.1f · %.1f", s.load[0], s.load[1]))
                 }
