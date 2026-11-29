@@ -1,0 +1,138 @@
+import AppKit
+import ServiceManagement
+
+/// The menu bar item: a live mini gauge (or numbers) plus the app's controls.
+@MainActor
+final class StatusMenuController: NSObject, NSMenuDelegate {
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private let store: VitalsStore
+    private let overlay: OverlayController
+    private let openDetails: () -> Void
+    private let summary = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+
+    private var showNumbers: Bool {
+        get { UserDefaults.standard.bool(forKey: "menuBarNumbers") }
+        set { UserDefaults.standard.set(newValue, forKey: "menuBarNumbers"); update(store.snapshot) }
+    }
+
+    init(store: VitalsStore, overlay: OverlayController, openDetails: @escaping () -> Void) {
+        self.store = store
+        self.overlay = overlay
+        self.openDetails = openDetails
+        super.init()
+        let menu = NSMenu()
+        menu.delegate = self
+        item.menu = menu
+        item.button?.imagePosition = .imageLeading
+        item.button?.toolTip = "Mac Vitals"
+        update(store.snapshot)
+    }
+
+    func update(_ s: Snapshot) {
+        guard let button = item.button else { return }
+        button.image = Self.gaugeImage(cpu: s.cpuTotal / 100, memory: s.memUsedFraction)
+        if showNumbers {
+            let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+            button.attributedTitle = NSAttributedString(
+                string: String(format: " %.0f%% · %@G", s.cpuTotal, Format.gigabytes(s.memUsed)),
+                attributes: [.font: font])
+        } else {
+            button.title = ""
+        }
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let s = store.snapshot
+        summary.attributedTitle = NSAttributedString(
+            string: String(format: "CPU %.0f%%  ·  RAM %@ of %@  ·  %@", s.cpuTotal,
+                           Format.bytes(s.memUsed), Format.bytes(s.memTotal), s.thermalLabel),
+            attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular)])
+        menu.addItem(summary)
+        menu.addItem(.separator())
+
+        let toggle = NSMenuItem(title: "Show Floating Gauge", action: #selector(toggleOverlay), keyEquivalent: "g")
+        toggle.target = self
+        toggle.state = overlay.isVisible ? .on : .off
+        menu.addItem(toggle)
+
+        let position = NSMenuItem(title: "Gauge Position", action: nil, keyEquivalent: "")
+        let positions = NSMenu()
+        for corner in Corner.allCases {
+            let entry = NSMenuItem(title: corner.title, action: #selector(choose(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = corner.rawValue
+            entry.state = overlay.corner == corner ? .on : .off
+            positions.addItem(entry)
+        }
+        position.submenu = positions
+        menu.addItem(position)
+
+        let numbers = NSMenuItem(title: "Show Numbers in Menu Bar", action: #selector(toggleNumbers), keyEquivalent: "")
+        numbers.target = self
+        numbers.state = showNumbers ? .on : .off
+        menu.addItem(numbers)
+
+        let details = NSMenuItem(title: "Open Details…", action: #selector(details), keyEquivalent: "d")
+        details.target = self
+        menu.addItem(details)
+        menu.addItem(.separator())
+
+        let login = NSMenuItem(title: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
+        login.target = self
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        menu.addItem(login)
+
+        let about = NSMenuItem(title: "About Mac Vitals", action: #selector(showAbout), keyEquivalent: "")
+        about.target = self
+        menu.addItem(about)
+        menu.addItem(NSMenuItem(title: "Quit Mac Vitals", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+    }
+
+    @objc private func toggleOverlay() { overlay.isVisible ? overlay.hide() : overlay.show() }
+    @objc private func choose(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let corner = Corner(rawValue: raw) { overlay.corner = corner }
+    }
+    @objc private func toggleNumbers() { showNumbers.toggle() }
+    @objc private func details() { openDetails() }
+    @objc private func showAbout() {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(nil)
+    }
+    @objc private func toggleLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
+            else { try SMAppService.mainApp.register() }
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Couldn't change Open at Login"
+            alert.informativeText = "Move Mac Vitals to your Applications folder and try again.\n\n\(error.localizedDescription)"
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        }
+    }
+
+    /// A template image (adapts to light and dark menu bars): two 270° arcs filled to the current values.
+    static func gaugeImage(cpu: Double, memory: Double) -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: false) { rect in
+            let center = NSPoint(x: rect.midX, y: rect.midY)
+            func arc(radius: CGFloat, fraction: Double, alpha: CGFloat) {
+                let start: CGFloat = 225, sweep: CGFloat = 270 * CGFloat(max(0, min(1, fraction)))
+                let path = NSBezierPath()
+                path.appendArc(withCenter: center, radius: radius, startAngle: start, endAngle: start - sweep, clockwise: true)
+                path.lineWidth = 2.2
+                path.lineCapStyle = .round
+                NSColor.black.withAlphaComponent(alpha).setStroke()
+                if sweep > 0.5 { path.stroke() }
+            }
+            arc(radius: 7.4, fraction: 1, alpha: 0.28)
+            arc(radius: 3.9, fraction: 1, alpha: 0.28)
+            arc(radius: 7.4, fraction: cpu, alpha: 1)
+            arc(radius: 3.9, fraction: memory, alpha: 1)
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+}
