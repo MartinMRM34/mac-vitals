@@ -22,13 +22,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showDetails() {
         if detailsWindow == nil {
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 760),
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 1000),
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                                   backing: .buffered, defer: false)
             window.title = "Mac Vitals"
             window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: DetailsView().environmentObject(store))
+            if let visible = NSScreen.main?.visibleFrame, visible.height < 1000 {
+                window.setContentSize(NSSize(width: 440, height: visible.height - 40))
+            }
             window.center()
             window.setFrameAutosaveName("DetailsWindow")
             detailsWindow = window

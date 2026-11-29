@@ -3,10 +3,12 @@
 A tiny floating gauge for your Mac's CPU, memory and temperature. It lives in the menu bar and in one corner of your screen, and never gets in the way.
 
 <p>
-  <img src="docs/gauge.png" width="110" alt="The floating gauge">
+  <img src="docs/gauge.png" width="84" alt="The floating gauge: outer ring CPU, inner ring memory, green dot">
   &nbsp;&nbsp;
-  <img src="docs/details.png" width="300" alt="The details window">
+  <img src="docs/menubar.png" width="145" alt="Menu bar readout: 10% · 28.2G · 47°">
 </p>
+
+<img src="docs/details.png" width="330" alt="The details window with CPU and memory gauges, history, memory breakdown, 48 °C thermal reading and top apps">
 
 - **Outer ring:** CPU use
 - **Inner ring:** memory in use

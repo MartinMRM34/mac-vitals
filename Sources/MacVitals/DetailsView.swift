@@ -75,6 +75,7 @@ struct DetailsView: View {
             }
             .padding(18)
         }
+        .defaultScrollAnchor(.top)
         .frame(minWidth: 400, minHeight: 560)
         .onAppear { store.wantsProcesses = true }
         .onDisappear { store.wantsProcesses = false }

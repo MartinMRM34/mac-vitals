@@ -71,11 +71,17 @@ final class Sampler {
     private let ticksToNanos: Double
     private let pageSize = UInt64(vm_kernel_page_size)
 
-    private static let friendlyNames = [
-        "com.apple.Virtualization.VirtualMachine": "Virtual machine",
-        "com.apple.WebKit.WebContent": "Web page (WebKit)",
-        "com.apple.WebKit.GPU": "WebKit GPU",
+    /// macOS cuts process names at 32 characters, so match on prefixes.
+    private static let friendlyNames: [(prefix: String, name: String)] = [
+        ("com.apple.Virtualization.Virtua", "Virtual machine (Docker, VMs)"),
+        ("com.apple.WebKit.WebContent", "Web page (WebKit)"),
+        ("com.apple.WebKit.GPU", "WebKit GPU"),
+        ("com.apple.WebKit.Networking", "WebKit networking"),
     ]
+
+    private static func friendlyName(_ raw: String) -> String {
+        friendlyNames.first { raw.hasPrefix($0.prefix) }?.name ?? raw
+    }
 
     init() {
         var tb = mach_timebase_info()
@@ -199,7 +205,7 @@ final class Sampler {
 
             let length = proc_name(pid, &nameBuffer, UInt32(nameBuffer.count))
             let raw = length > 0 ? String(cString: nameBuffer) : "pid \(pid)"
-            let name = Sampler.friendlyNames[raw] ?? raw
+            let name = Sampler.friendlyName(raw)
 
             let current = merged[name] ?? (0, 0, 0)
             merged[name] = (current.cpu + percent, current.memory + memory, current.count + 1)
