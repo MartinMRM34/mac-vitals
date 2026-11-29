@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Optional °C readings. Apple silicon only exposes sensor temperatures to admin tools, but the
@@ -6,18 +7,31 @@ import Foundation
 final class TemperatureReader {
     struct Reading { let cpu: Double?; let gpu: Double? }
 
+    /// Only Homebrew's own install locations are trusted. PATH is deliberately not searched, so a
+    /// program named `macmon` dropped into some other folder is never run.
     static let searchPaths = ["/opt/homebrew/bin/macmon", "/usr/local/bin/macmon"]
-    static var executable: String? {
-        let fm = FileManager.default
-        if let found = searchPaths.first(where: { fm.isExecutableFile(atPath: $0) }) { return found }
-        let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
-        return path.split(separator: ":").map { "\($0)/macmon" }.first { fm.isExecutableFile(atPath: $0) }
+    private static let trustedRoots = ["/opt/homebrew/Cellar/macmon/", "/usr/local/Cellar/macmon/"]
+
+    static var executable: String? { searchPaths.lazy.compactMap(verified).first }
+
+    /// The link must resolve inside Homebrew's macmon keg, and the binary must be a regular file
+    /// owned by this user or root that nobody else can modify.
+    private static func verified(_ path: String) -> String? {
+        let resolved = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+        guard trustedRoots.contains(where: { resolved.hasPrefix($0) }) else { return nil }
+        var info = stat()
+        guard lstat(resolved, &info) == 0,
+              (info.st_mode & S_IFMT) == S_IFREG,
+              info.st_uid == getuid() || info.st_uid == 0,
+              (info.st_mode & (S_IWGRP | S_IWOTH)) == 0,
+              access(resolved, X_OK) == 0 else { return nil }
+        return resolved
     }
     static var isAvailable: Bool { executable != nil }
 
     var onReading: ((Reading) -> Void)?
     private var process: Process?
-    private var buffer = Data()
+    private var buffer = Data()      // only touched on the pipe's reader thread
     private var restarts = 0
     private var stopped = false
 
@@ -68,8 +82,10 @@ final class TemperatureReader {
             guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
                   let temp = object["temp"] as? [String: Any] else { continue }
             let reading = Reading(cpu: Self.celsius(temp["cpu_temp_avg"]), gpu: Self.celsius(temp["gpu_temp_avg"]))
-            restarts = 0
-            DispatchQueue.main.async { [weak self] in self?.onReading?(reading) }
+            DispatchQueue.main.async { [weak self] in
+                self?.restarts = 0          // state other than `buffer` is only touched on the main thread
+                self?.onReading?(reading)
+            }
         }
         if buffer.count > 1 << 20 { buffer.removeAll() }   // never let a broken stream grow without bound
     }

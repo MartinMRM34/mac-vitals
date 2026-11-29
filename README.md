@@ -51,6 +51,16 @@ xattr -dr com.apple.quarantine "/Applications/Mac Vitals.app"
 
 The gauge appears in the top-right corner, and its icon appears in the menu bar. Everything else is in that menu.
 
+### Check a download is genuine
+
+Every release is built by GitHub Actions from the tagged source and comes with a signed build-provenance attestation. With the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify MacVitals-<version>.dmg --repo MartinMRM34/mac-vitals
+```
+
+Each release also lists SHA-256 checksums in `SHA256SUMS.txt`.
+
 ## Using it
 
 | Menu item | What it does |
@@ -75,6 +85,15 @@ The gauge appears in the top-right corner, and its icon appears in the menu bar.
 
   CPU °C then appears in the menu, the menu bar numbers and the details window, with GPU °C beside it. Mac Vitals runs `macmon pipe` in the background every 2 seconds and stops it when you quit.
 - **Top apps** lists your own apps. macOS only lets admin tools read system processes such as WindowServer.
+
+## Security
+
+- No network access, no admin rights, no entitlements, no third-party libraries. Hardened runtime is on.
+- Not sandboxed, because the sandbox would stop it reading other apps' CPU and memory use.
+- The optional macmon helper is only run from Homebrew's install folder, after checking its owner and permissions.
+- Not notarized (no paid Apple Developer ID), which is why macOS asks you to allow it once. Releases are verifiable with the attestation above.
+
+Found a problem? Please open an issue.
 
 ## Build from source
 
