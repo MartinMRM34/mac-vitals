@@ -1,26 +1,27 @@
 # Mac Vitals
 
-A tiny floating gauge for your Mac's CPU, memory and temperature. It lives in the menu bar and in one corner of your screen, and never gets in the way.
+See your Mac's CPU and memory use at a glance, without opening Activity Monitor. Mac Vitals lives in the menu bar and in one corner of your screen, and never gets in the way.
 
 <p>
   <img src="docs/gauge.png" width="84" alt="The floating gauge: outer ring CPU, inner ring memory, green dot">
   &nbsp;&nbsp;
-  <img src="docs/menubar.png" width="162" alt="Menu bar readout: 18% · 38.6G · Body 37°">
+  <img src="docs/menubar.png" width="96" alt="Menu bar readout: 18% CPU · 38.6 GB memory used">
 </p>
 
-<img src="docs/details.png" width="330" alt="The details window with CPU and memory gauges, history, memory breakdown, and a Temperatures card with chip, GPU, body and SSD readings and fan speeds">
+<img src="docs/details.png" width="330" alt="The details window with CPU and memory gauges, a 3-minute history, the memory breakdown, memory pressure and swap">
 
 - **Outer ring:** CPU use
 - **Inner ring:** memory in use
-- **Centre dot:** green when normal, blue when warm, red when hot: the temperature you choose to watch, macOS's thermal state or memory pressure, whichever is worst
-- **Pick your temperature:** chip, body (how warm the case feels under your palms) or SSD, with no extra software. GPU and fan speeds too if you install [macmon](https://github.com/vladkens/macmon)
+- **Centre dot:** green when all is well, blue when memory pressure or heat is rising, red when the Mac is struggling
+- **Optional extra:** a temperature reading (chip, body, SSD, or GPU with [macmon](https://github.com/vladkens/macmon)) if you want one
 
 ## Features
 
 - Floating 64 pt gauge in any screen corner, on every desktop and over full-screen apps
 - Clicks pass straight through it, and it fades away when your pointer moves over it
-- Live mini gauge in the menu bar, with optional numbers (`13% · 27.6G · 52°`, or `· Body 37°` when you watch the body sensor)
-- Details window: CPU and memory gauges, a 3-minute history chart, Activity Monitor–style memory breakdown, memory pressure, thermal state, swap and load, every temperature sensor with fan speeds, and your busiest apps by CPU or memory
+- Live mini gauge in the menu bar, with optional numbers (`13% · 27.6G`, plus a temperature if you turn one on)
+- Details window: CPU and memory gauges, a 3-minute history chart, Activity Monitor–style memory breakdown, memory pressure, swap and load, and your busiest apps by CPU or memory
+- Optional temperature readings and fan speeds
 - Open at Login
 - Menu bar only: no Dock icon, nothing in the app switcher
 - Reads the kernel directly (no shell commands, no admin password), refreshes every 2 seconds, about 1 MB on disk
