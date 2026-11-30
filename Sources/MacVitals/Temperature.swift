@@ -1,11 +1,13 @@
 import Darwin
 import Foundation
 
-/// Optional °C readings. Apple silicon only exposes sensor temperatures to admin tools, but the
+/// Optional GPU temperature and fan speeds. macOS does not share these with ordinary apps, but the
 /// open-source `macmon` (brew install macmon) reads them without a password. If it is installed,
 /// Mac Vitals runs `macmon pipe` in the background and reads one JSON line per sample.
+/// (Chip, body and SSD temperatures come from `SensorReader` and need nothing extra.)
 final class TemperatureReader {
-    struct Reading { let cpu: Double?; let gpu: Double? }
+    struct Fan: Equatable { let rpm: Double; let maxRPM: Double }
+    struct Reading { let cpu: Double?; let gpu: Double?; let fans: [Fan] }
 
     /// Only Homebrew's own install locations are trusted. PATH is deliberately not searched, so a
     /// program named `macmon` dropped into some other folder is never run.
@@ -81,7 +83,12 @@ final class TemperatureReader {
             buffer.removeSubrange(buffer.startIndex...newline)
             guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
                   let temp = object["temp"] as? [String: Any] else { continue }
-            let reading = Reading(cpu: Self.celsius(temp["cpu_temp_avg"]), gpu: Self.celsius(temp["gpu_temp_avg"]))
+            let fans = (object["fans"] as? [[String: Any]] ?? []).compactMap { fan -> Fan? in
+                guard let rpm = (fan["rpm"] as? NSNumber)?.doubleValue, rpm >= 0, rpm < 30_000 else { return nil }
+                return Fan(rpm: rpm, maxRPM: (fan["max_rpm"] as? NSNumber)?.doubleValue ?? 0)
+            }
+            let reading = Reading(cpu: Self.celsius(temp["cpu_temp_avg"]), gpu: Self.celsius(temp["gpu_temp_avg"]),
+                                  fans: Array(fans.prefix(8)))
             DispatchQueue.main.async { [weak self] in
                 self?.restarts = 0          // state other than `buffer` is only touched on the main thread
                 self?.onReading?(reading)

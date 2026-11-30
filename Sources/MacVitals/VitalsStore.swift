@@ -13,9 +13,15 @@ struct HistoryPoint: Identifiable {
 final class VitalsStore: ObservableObject {
     @Published private(set) var snapshot = Snapshot()
     @Published private(set) var history: [HistoryPoint] = []
-    /// °C from macmon, when it is installed. nil when unavailable.
-    @Published private(set) var cpuTemp: Double?
+    /// °C and fan speeds from macmon, when it is installed. nil / empty when unavailable.
+    @Published private(set) var macmonCPUTemp: Double?
     @Published private(set) var gpuTemp: Double?
+    @Published private(set) var fans: [TemperatureReader.Fan] = []
+    /// The temperature the person chose to watch in the menu bar and the centre dot.
+    @Published var tempSource: TempSource =
+        TempSource(rawValue: UserDefaults.standard.string(forKey: "tempSource") ?? "") ?? .chip {
+        didSet { UserDefaults.standard.set(tempSource.rawValue, forKey: "tempSource"); onUpdate?(snapshot) }
+    }
     @Published private(set) var temperatureAvailable = TemperatureReader.isAvailable
     private let temperature = TemperatureReader()
     /// Processes are only read while the details window is open.
@@ -32,8 +38,9 @@ final class VitalsStore: ObservableObject {
     func start() {
         temperature.onReading = { [weak self] reading in
             Task { @MainActor in
-                self?.cpuTemp = reading.cpu
+                self?.macmonCPUTemp = reading.cpu
                 self?.gpuTemp = reading.gpu
+                self?.fans = reading.fans
             }
         }
         startTemperature()
@@ -56,9 +63,24 @@ final class VitalsStore: ObservableObject {
 
     func stopTemperature() { temperature.stop() }
 
+    func temperature(_ source: TempSource) -> Double? {
+        switch source {
+        case .chip: return snapshot.sensors.chip ?? macmonCPUTemp
+        case .gpu: return gpuTemp
+        case .body: return snapshot.sensors.body
+        case .ssd: return snapshot.sensors.ssd
+        }
+    }
+
+    /// The chosen reading, e.g. "Body 37 °C". nil when that sensor has nothing to report.
     var temperatureLabel: String? {
-        guard let cpu = cpuTemp else { return nil }
-        return String(format: "%.0f °C", cpu)
+        temperature(tempSource).map { String(format: "%@ %.0f °C", tempSource.short, $0) }
+    }
+
+    /// The centre dot: the worst of macOS's thermal state, memory pressure and the chosen temperature.
+    var level: Level {
+        let temp = temperature(tempSource).map(tempSource.level) ?? .ok
+        return max(snapshot.level, temp)
     }
 
     func refresh() {

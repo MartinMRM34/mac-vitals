@@ -55,11 +55,30 @@ struct DetailsView: View {
                     chip("Memory pressure", s.pressureLabel, level: s.pressure >= 4 ? .hot : s.pressure >= 2 ? .warm : .ok,
                          hint: "\(Int((Double(s.memFree + s.memCached) / Double(max(1, s.memTotal)) * 100).rounded()))% available")
                     chip("Thermal", store.temperatureLabel ?? s.thermalLabel,
-                         level: s.thermal == .nominal ? .ok : s.thermal == .fair ? .warm : .hot,
-                         hint: store.cpuTemp == nil ? "macOS state"
-                             : "\(s.thermalLabel)" + (store.gpuTemp.map { String(format: " · GPU %.0f°", $0) } ?? ""))
+                         level: max(s.thermal == .nominal ? .ok : s.thermal == .fair ? .warm : .hot,
+                                    store.temperature(store.tempSource).map(store.tempSource.level) ?? .ok),
+                         hint: "macOS: \(s.thermalLabel)")
                     chip("Swap", Format.bytes(s.swapUsed), level: s.swapUsed > 4 << 30 ? .hot : s.swapUsed > 512 << 20 ? .warm : .ok,
                          hint: String(format: "load %.1f · %.1f", s.load[0], s.load[1]))
+                }
+
+                card("Temperatures") {
+                    VStack(spacing: 2) {
+                        ForEach(TempSource.allCases, id: \.self) { source in sensorRow(source) }
+                        if !store.fans.isEmpty {
+                            HStack {
+                                Text("Fans").foregroundStyle(.secondary)
+                                Spacer()
+                                Text(store.fans.map { String(format: "%.0f", $0.rpm) }.joined(separator: " · ") + " rpm")
+                                    .font(.system(size: 13, design: .monospaced))
+                            }
+                            .font(.system(size: 13)).padding(.horizontal, 8).padding(.vertical, 5)
+                        }
+                    }
+                    Text(store.temperatureAvailable
+                         ? "Click a sensor to show it in the menu bar and the gauge's centre dot."
+                         : "Click a sensor to show it in the menu bar. GPU and fans need macmon (brew install macmon).")
+                        .font(.system(size: 11)).foregroundStyle(.tertiary)
                 }
 
                 card("Top apps") {
@@ -134,6 +153,32 @@ struct DetailsView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .font(.system(size: 13))
+    }
+
+    private func sensorRow(_ source: TempSource) -> some View {
+        let value = store.temperature(source)
+        let selected = store.tempSource == source
+        return Button {
+            if value != nil { store.tempSource = source }
+        } label: {
+            HStack(spacing: 8) {
+                Circle().fill(value.map { Palette.level(source.level($0)) } ?? Color.secondary.opacity(0.3))
+                    .frame(width: 8, height: 8)
+                Text(source.title).foregroundStyle(selected ? .primary : .secondary)
+                Spacer()
+                Text(value.map { String(format: "%.0f °C", $0) } ?? "—")
+                    .font(.system(size: 13, design: .monospaced))
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold))
+                    .opacity(selected ? 1 : 0)
+            }
+            .font(.system(size: 13))
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .background(selected ? Color.secondary.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .disabled(value == nil)
     }
 
     private func chip(_ title: String, _ value: String, level: Level, hint: String) -> some View {

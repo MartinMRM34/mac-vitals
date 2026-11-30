@@ -13,7 +13,7 @@ enum Corner: String, CaseIterable {
     }
 }
 
-/// The floating gauge: outer ring CPU, inner ring memory, centre dot thermal state.
+/// The floating gauge: outer ring CPU, inner ring memory, centre dot the chosen temperature, thermal state and memory pressure.
 struct OrbView: View {
     @EnvironmentObject var store: VitalsStore
     static let diameter: CGFloat = 64
@@ -27,9 +27,9 @@ struct OrbView: View {
                 .frame(width: 48, height: 48)
             ArcRing(fraction: s.memUsedFraction, color: Palette.memory, lineWidth: 5.5)
                 .frame(width: 30, height: 30)
-            Circle().fill(Palette.level(s.level).opacity(0.28)).frame(width: 13, height: 13)
-            Circle().fill(Palette.level(s.level)).frame(width: 7.2, height: 7.2)
-                .animation(.easeInOut(duration: 0.4), value: s.level)
+            Circle().fill(Palette.level(store.level).opacity(0.28)).frame(width: 13, height: 13)
+            Circle().fill(Palette.level(store.level)).frame(width: 7.2, height: 7.2)
+                .animation(.easeInOut(duration: 0.4), value: store.level)
         }
         .frame(width: Self.diameter, height: Self.diameter)
         .clipShape(Circle())

@@ -24,6 +24,7 @@ struct Snapshot {
     var thermal: ProcessInfo.ThermalState = .nominal
     var load: [Double] = [0, 0, 0]
     var processes: [ProcessRow] = []
+    var sensors = SensorReader.Reading()
 
     var cpuTotal: Double { min(100, cpuUser + cpuSystem) }
     var memUsed: UInt64 { memApp + memWired + memCompressed }
@@ -70,6 +71,7 @@ final class Sampler {
     private var lastProcSample: UInt64 = 0
     private let ticksToNanos: Double
     private let pageSize = UInt64(vm_kernel_page_size)
+    private let sensorReader = SensorReader()
 
     /// macOS cuts process names at 32 characters, so match on prefixes.
     private static let friendlyNames: [(prefix: String, name: String)] = [
@@ -96,6 +98,7 @@ final class Sampler {
         s.swapUsed = readSwap()
         s.pressure = readPressure()
         s.thermal = ProcessInfo.processInfo.thermalState
+        s.sensors = sensorReader.read()
         var load = [Double](repeating: 0, count: 3)
         getloadavg(&load, 3)
         s.load = load

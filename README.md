@@ -5,22 +5,22 @@ A tiny floating gauge for your Mac's CPU, memory and temperature. It lives in th
 <p>
   <img src="docs/gauge.png" width="84" alt="The floating gauge: outer ring CPU, inner ring memory, green dot">
   &nbsp;&nbsp;
-  <img src="docs/menubar.png" width="145" alt="Menu bar readout: 10% · 28.2G · 47°">
+  <img src="docs/menubar.png" width="162" alt="Menu bar readout: 18% · 38.6G · Body 37°">
 </p>
 
-<img src="docs/details.png" width="330" alt="The details window with CPU and memory gauges, history, memory breakdown, 48 °C thermal reading and top apps">
+<img src="docs/details.png" width="330" alt="The details window with CPU and memory gauges, history, memory breakdown, and a Temperatures card with chip, GPU, body and SSD readings and fan speeds">
 
 - **Outer ring:** CPU use
 - **Inner ring:** memory in use
-- **Centre dot:** green when normal, blue when warm, red when hot (macOS thermal state, or memory pressure if that is worse)
-- **Optional °C:** install [macmon](https://github.com/vladkens/macmon) and Mac Vitals shows CPU and GPU temperatures too
+- **Centre dot:** green when normal, blue when warm, red when hot: the temperature you choose to watch, macOS's thermal state or memory pressure, whichever is worst
+- **Pick your temperature:** chip, body (how warm the case feels under your palms) or SSD, with no extra software. GPU and fan speeds too if you install [macmon](https://github.com/vladkens/macmon)
 
 ## Features
 
 - Floating 64 pt gauge in any screen corner, on every desktop and over full-screen apps
 - Clicks pass straight through it, and it fades away when your pointer moves over it
-- Live mini gauge in the menu bar, with optional numbers (`13% · 27.6G · 52°`)
-- Details window: CPU and memory gauges, a 3-minute history chart, Activity Monitor–style memory breakdown, memory pressure, thermal state, swap and load, and your busiest apps by CPU or memory
+- Live mini gauge in the menu bar, with optional numbers (`13% · 27.6G · 52°`, or `· Body 37°` when you watch the body sensor)
+- Details window: CPU and memory gauges, a 3-minute history chart, Activity Monitor–style memory breakdown, memory pressure, thermal state, swap and load, every temperature sensor with fan speeds, and your busiest apps by CPU or memory
 - Open at Login
 - Menu bar only: no Dock icon, nothing in the app switcher
 - Reads the kernel directly (no shell commands, no admin password), refreshes every 2 seconds, about 1 MB on disk
@@ -69,21 +69,31 @@ Each release also lists SHA-256 checksums in `SHA256SUMS.txt`.
 | Gauge Position | Top right, top left, bottom right or bottom left |
 | Show Numbers in Menu Bar | Adds `CPU% · GB used` next to the menu bar icon |
 | Open Details… (⌘D) | The full window with history, memory breakdown and top apps |
-| Show Temperature in °C… | Shown until macmon is installed; explains how to add it |
+| Temperature Sensor | Choose which temperature the menu bar and centre dot follow: Chip, Graphics, Body or SSD. Shows every reading and the fan speeds |
 | Open at Login | Starts Mac Vitals when you log in |
 
 ## About the readings
 
 - **CPU** is the share of all cores in use over the last 2 seconds, split into user and system time.
 - **Memory used** is app memory + wired + compressed, the same as Activity Monitor's "Memory Used". Cached files are not counted, because macOS frees them the moment an app needs the space.
-- **Temperature** is macOS's own thermal state (Normal, Fair, Serious, Critical): the level macOS itself uses to decide when to slow the chip down. That is what colours the centre dot.
-- **Temperature in °C (optional).** Apple silicon only shares sensor temperatures with admin tools. The free, open-source [macmon](https://github.com/vladkens/macmon) reads them without a password. Install it and Mac Vitals picks it up automatically (open the menu once, or relaunch):
+- **Thermal state** is macOS's own level (Normal, Fair, Serious, Critical), the one it uses to decide when to slow the chip down.
+- **Temperatures in °C.** macOS shares three sensor groups with any app, no password needed, and Mac Vitals reads them directly:
+
+  | Sensor | What it is | Blue (warm) from | Red (hot) from |
+  |---|---|---|---|
+  | Chip (CPU) | The hottest of the chip's die sensors | 80 °C | 95 °C |
+  | Body | The battery sensor, which sits under the palm rest and trackpad, so it follows how warm the case feels | 40 °C | 45 °C |
+  | SSD | The internal storage | 60 °C | 70 °C |
+  | Graphics (GPU) | Needs macmon, see below | 80 °C | 95 °C |
+
+  Pick one under **Temperature Sensor** in the menu, or click a row in the details window. Your choice shows in the menu bar numbers and colours the centre dot. The aluminium case is the Mac's heat sink, so a warm body reading under load is normal; charging also warms it.
+- **GPU temperature and fan speeds (optional).** macOS keeps these for admin tools. The free, open-source [macmon](https://github.com/vladkens/macmon) reads them without a password. Install it and Mac Vitals picks it up automatically (open the menu once, or relaunch):
 
   ```bash
   brew install macmon
   ```
 
-  CPU °C then appears in the menu, the menu bar numbers and the details window, with GPU °C beside it. Mac Vitals runs `macmon pipe` in the background every 2 seconds and stops it when you quit.
+  Mac Vitals runs `macmon pipe` in the background every 2 seconds and stops it when you quit.
 - **Top apps** lists your own apps. macOS only lets admin tools read system processes such as WindowServer.
 
 ## Security

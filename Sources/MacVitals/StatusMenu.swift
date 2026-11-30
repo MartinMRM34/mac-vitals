@@ -35,7 +35,9 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
             button.attributedTitle = NSAttributedString(
                 string: String(format: " %.0f%% · %@G", s.cpuTotal, Format.gigabytes(s.memUsed))
-                + (store.cpuTemp.map { String(format: " · %.0f°", $0) } ?? ""),
+                + (store.temperature(store.tempSource).map {
+                    String(format: " · %@%.0f°", store.tempSource == .chip ? "" : store.tempSource.short + " ", $0)
+                } ?? ""),
                 attributes: [.font: font])
         } else {
             button.title = ""
@@ -75,11 +77,33 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         numbers.state = showNumbers ? .on : .off
         menu.addItem(numbers)
 
-        if !store.temperatureAvailable {
-            let temp = NSMenuItem(title: "Show Temperature in °C…", action: #selector(explainTemperature), keyEquivalent: "")
-            temp.target = self
-            menu.addItem(temp)
+        let sensor = NSMenuItem(title: "Temperature Sensor", action: nil, keyEquivalent: "")
+        let sensors = NSMenu()
+        for source in TempSource.allCases {
+            let value = store.temperature(source).map { String(format: "%.0f °C", $0) }
+                ?? (source.needsMacmon && !store.temperatureAvailable ? "needs macmon" : "not available")
+            let entry = NSMenuItem(title: "\(source.title)  —  \(value)", action: #selector(chooseSensor(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = source.rawValue
+            entry.state = store.tempSource == source ? .on : .off
+            if store.temperature(source) == nil && !(source.needsMacmon && !store.temperatureAvailable) { entry.isEnabled = false }
+            sensors.addItem(entry)
         }
+        if !store.fans.isEmpty {
+            sensors.addItem(.separator())
+            let rpm = store.fans.map { String(format: "%.0f", $0.rpm) }.joined(separator: " · ")
+            let fans = NSMenuItem(title: "Fans  —  \(rpm) rpm", action: nil, keyEquivalent: "")
+            fans.isEnabled = false
+            sensors.addItem(fans)
+        }
+        if !store.temperatureAvailable {
+            sensors.addItem(.separator())
+            let more = NSMenuItem(title: "Add GPU and Fan Readings…", action: #selector(explainTemperature), keyEquivalent: "")
+            more.target = self
+            sensors.addItem(more)
+        }
+        sensor.submenu = sensors
+        menu.addItem(sensor)
 
         let details = NSMenuItem(title: "Open Details…", action: #selector(details), keyEquivalent: "d")
         details.target = self
@@ -102,13 +126,19 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         if let raw = sender.representedObject as? String, let corner = Corner(rawValue: raw) { overlay.corner = corner }
     }
     @objc private func toggleNumbers() { showNumbers.toggle() }
+    @objc private func chooseSensor(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let source = TempSource(rawValue: raw) else { return }
+        if source.needsMacmon && !store.temperatureAvailable { explainTemperature(); return }
+        store.tempSource = source
+    }
     @objc private func details() { openDetails() }
     @objc private func explainTemperature() {
         let alert = NSAlert()
-        alert.messageText = "Show temperature in °C"
+        alert.messageText = "Add GPU temperature and fan speed"
         alert.informativeText = """
-        Apple silicon only shares sensor temperatures with admin tools. The free, open-source \
-        macmon reads them without a password, and Mac Vitals uses it automatically once it is installed.
+        Chip, body and SSD temperatures work out of the box. macOS keeps the GPU temperature and fan \
+        speeds for admin tools, but the free, open-source macmon reads them without a password, and \
+        Mac Vitals uses it automatically once it is installed.
 
         Install it with Homebrew in Terminal:
             brew install macmon
