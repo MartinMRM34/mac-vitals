@@ -87,7 +87,7 @@ Each release also lists SHA-256 checksums in `SHA256SUMS.txt`.
   | SSD | The internal storage | 60 °C | 70 °C |
   | Graphics (GPU) | Needs macmon, see below | 80 °C | 95 °C |
 
-  Pick one under **Temperature Sensor** in the menu, or click a row in the details window. Your choice shows in the menu bar numbers and colours the centre dot. The aluminium case is the Mac's heat sink, so a warm body reading under load is normal; charging also warms it.
+  Body is the default (Macs without a battery fall back to Chip). Pick another under **Temperature Sensor** in the menu, or click a row in the details window. Your choice shows in the menu bar numbers and colours the centre dot. The aluminium case is the Mac's heat sink, so a warm body reading under load is normal; charging also warms it.
 - **GPU temperature and fan speeds (optional).** macOS keeps these for admin tools. The free, open-source [macmon](https://github.com/vladkens/macmon) reads them without a password. Install it and Mac Vitals picks it up automatically (open the menu once, or relaunch):
 
   ```bash

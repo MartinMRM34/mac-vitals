@@ -35,8 +35,8 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
             button.attributedTitle = NSAttributedString(
                 string: String(format: " %.0f%% · %@G", s.cpuTotal, Format.gigabytes(s.memUsed))
-                + (store.temperature(store.tempSource).map {
-                    String(format: " · %@%.0f°", store.tempSource == .chip ? "" : store.tempSource.short + " ", $0)
+                + (store.temperature(store.activeSource).map {
+                    String(format: " · %@%.0f°", store.activeSource == .chip ? "" : store.activeSource.short + " ", $0)
                 } ?? ""),
                 attributes: [.font: font])
         } else {

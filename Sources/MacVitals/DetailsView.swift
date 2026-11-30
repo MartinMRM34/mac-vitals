@@ -56,7 +56,7 @@ struct DetailsView: View {
                          hint: "\(Int((Double(s.memFree + s.memCached) / Double(max(1, s.memTotal)) * 100).rounded()))% available")
                     chip("Thermal", store.temperatureLabel ?? s.thermalLabel,
                          level: max(s.thermal == .nominal ? .ok : s.thermal == .fair ? .warm : .hot,
-                                    store.temperature(store.tempSource).map(store.tempSource.level) ?? .ok),
+                                    store.temperature(store.activeSource).map(store.activeSource.level) ?? .ok),
                          hint: "macOS: \(s.thermalLabel)")
                     chip("Swap", Format.bytes(s.swapUsed), level: s.swapUsed > 4 << 30 ? .hot : s.swapUsed > 512 << 20 ? .warm : .ok,
                          hint: String(format: "load %.1f · %.1f", s.load[0], s.load[1]))

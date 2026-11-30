@@ -19,7 +19,7 @@ final class VitalsStore: ObservableObject {
     @Published private(set) var fans: [TemperatureReader.Fan] = []
     /// The temperature the person chose to watch in the menu bar and the centre dot.
     @Published var tempSource: TempSource =
-        TempSource(rawValue: UserDefaults.standard.string(forKey: "tempSource") ?? "") ?? .chip {
+        TempSource(rawValue: UserDefaults.standard.string(forKey: "tempSource") ?? "") ?? .body {
         didSet { UserDefaults.standard.set(tempSource.rawValue, forKey: "tempSource"); onUpdate?(snapshot) }
     }
     @Published private(set) var temperatureAvailable = TemperatureReader.isAvailable
@@ -72,14 +72,18 @@ final class VitalsStore: ObservableObject {
         }
     }
 
-    /// The chosen reading, e.g. "Body 37 °C". nil when that sensor has nothing to report.
+    /// The sensor actually shown: the chosen one, or the chip on Macs without that sensor
+    /// (a Mac mini, iMac or Studio has no battery, so no body reading).
+    var activeSource: TempSource { temperature(tempSource) != nil ? tempSource : .chip }
+
+    /// The shown reading, e.g. "Body 37 °C". nil when no sensor has anything to report.
     var temperatureLabel: String? {
-        temperature(tempSource).map { String(format: "%@ %.0f °C", tempSource.short, $0) }
+        temperature(activeSource).map { String(format: "%@ %.0f °C", activeSource.short, $0) }
     }
 
     /// The centre dot: the worst of macOS's thermal state, memory pressure and the chosen temperature.
     var level: Level {
-        let temp = temperature(tempSource).map(tempSource.level) ?? .ok
+        let temp = temperature(activeSource).map(activeSource.level) ?? .ok
         return max(snapshot.level, temp)
     }
 
