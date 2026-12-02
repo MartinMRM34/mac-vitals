@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Lets this project build on macOS and Linux too (the app itself only runs on Windows). -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PCVitals</RootNamespace>
+    <AssemblyName>PCVitals</AssemblyName>
+    <Product>PC Vitals</Product>
+    <AssemblyTitle>PC Vitals</AssemblyTitle>
+    <Company>MartinMRM34</Company>
+    <Copyright>Copyright (c) 2026 MartinMRM34. MIT License.</Copyright>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../../VERSION').Trim())</Version>
+    <ApplicationIcon>PCVitals.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <DebugType>embedded</DebugType>
+    <!-- No DOTNET_STARTUP_HOOKS: an environment variable must not be able to inject code, least of all
+         into a copy the user started with Restart as Administrator. -->
+    <StartupHookSupport>false</StartupHookSupport>
+    <!-- Reproducible restores: every package (and its hash) is pinned in packages.lock.json, for both
+         release RIDs. scripts/publish.sh restores with locked mode, so a changed dependency fails the build. -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <!-- Releases are single-file exes (scripts/publish.sh), which turns on the single-file analyzer and with it
+         the Microsoft.NET.ILLink.Tasks package. Turning the analyzer on for every build makes a plain build restore
+         the same packages as a publish, so both match packages.lock.json. -->
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Sensor readings (temperatures, fans). MPL-2.0. Most CPU, board and SSD sensors need the
+         PawnIO driver and admin rights; GPU sensors work without either. -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.15" />
+    <!-- LibreHardwareMonitorLib pulls in Mono.Posix for Linux. Keep its managed assembly (referenced, never
+         called on Windows) but don't ship or extract the native MonoPosixHelper.dll. -->
+    <PackageReference Include="Mono.Posix.NETStandard" Version="1.0.0" ExcludeAssets="native" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="PCVitals.ico" LogicalName="PCVitals.ico" />
+  </ItemGroup>
+
+</Project>

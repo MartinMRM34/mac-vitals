@@ -4,3 +4,7 @@ dist/
 *.xcodeproj/
 .swiftpm/
 .DS_Store
+bin/
+obj/
+*.user
+.vs/

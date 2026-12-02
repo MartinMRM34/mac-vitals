@@ -1,124 +1,62 @@
-# Mac Vitals
+# Vitals
 
-See your Mac's CPU and memory use at a glance, without opening Activity Monitor. Mac Vitals lives in the menu bar and in one corner of your screen, and never gets in the way.
+**Your computer's CPU and memory use at a glance**, with no need to open Activity Monitor or Task Manager. Vitals sits in the menu bar on a Mac or the taskbar on Windows, and as a tiny gauge in one corner of your screen. It stays out of the way.
 
 <p>
-  <img src="docs/gauge.png" width="84" alt="The floating gauge: outer ring CPU, inner ring memory, green dot">
+  <img src="docs/mac/gauge.png" width="84" alt="The floating gauge: outer ring CPU, inner ring memory, a green dot in the centre">
   &nbsp;&nbsp;
-  <img src="docs/menubar.png" width="96" alt="Menu bar readout: 18% CPU · 38.6 GB memory used">
+  <img src="docs/mac/menubar.png" width="96" alt="Mac menu bar readout: 18% CPU · 38.6 GB memory used">
+  &nbsp;&nbsp;
+  <img src="docs/windows/tray.png" width="260" alt="Windows taskbar with the PC Vitals gauge and its CPU and memory numbers">
 </p>
 
-<img src="docs/details.png" width="330" alt="The details window with CPU and memory gauges, a 3-minute history, the memory breakdown, memory pressure and swap">
+Free and open source (MIT). No account, no network access, no tracking.
 
-- **Outer ring:** CPU use
-- **Inner ring:** memory in use
-- **Centre dot:** green when all is well, blue when memory pressure or heat is rising, red when the Mac is struggling
-- **Optional extra:** a temperature reading (chip, body, SSD, or GPU with [macmon](https://github.com/vladkens/macmon)) if you want one
+## Download
 
-## Features
+| Your computer | Get it |
+|---|---|
+| **Mac**: Apple silicon or Intel, macOS 14 or later | `brew install --cask martinmrm34/tap/mac-vitals`, or the **MacVitals .dmg** from the [latest release](https://github.com/MartinMRM34/vitals/releases/latest) |
+| **Windows PC**: Intel or AMD, Windows 10 or 11 | **PCVitals …-win-x64.zip** from the [latest release](https://github.com/MartinMRM34/vitals/releases/latest), extract it, then run `PCVitals.exe` |
+| **Windows on Arm** (Snapdragon) | **PCVitals …-win-arm64.zip** from the [latest release](https://github.com/MartinMRM34/vitals/releases/latest) |
 
-- Floating 64 pt gauge in any screen corner, on every desktop and over full-screen apps
-- Clicks pass straight through it, and it fades away when your pointer moves over it
-- Live mini gauge in the menu bar, with optional numbers (`13% · 27.6G`, plus a temperature if you turn one on)
-- Details window: CPU and memory gauges, a 3-minute history chart, Activity Monitor–style memory breakdown, memory pressure, swap and load, and your busiest apps by CPU or memory
-- Optional temperature readings and fan speeds
-- Open at Login
-- Menu bar only: no Dock icon, nothing in the app switcher
-- Reads the kernel directly (no shell commands, no admin password), refreshes every 2 seconds, about 1 MB on disk
-- Universal: Apple silicon and Intel, macOS 14 Sonoma or later
+Vitals is free, so it isn't signed with a paid Apple or Microsoft certificate, and your computer asks once the first time you open it:
+- **Mac:** open **System Settings → Privacy & Security** and click **Open Anyway**. Homebrew installs skip this step.
+- **Windows:** when SmartScreen appears, click **More info → Run anyway**. Windows 11 hides new tray icons at first. To keep PC Vitals visible, turn it on under **Settings → Personalization → Taskbar → Other system tray icons**.
 
-## Install
+## What you get
 
-### With Homebrew
+- **CPU and memory, always visible:** a live gauge in the menu bar or taskbar, with optional numbers (`18% · 38.6G`).
+- **A floating gauge:** the outer ring is CPU, the inner ring is memory, and the centre dot turns blue, then red, when your computer is under strain. Clicks pass through it, and it fades when your pointer comes near.
+- **A details view:** a 3-minute history, a memory breakdown (like Activity Monitor's or Task Manager's), memory pressure, and your busiest apps by CPU or memory.
+- **Light on your computer:** it reads system counters every 2 seconds and barely registers in its own CPU list.
+- **Temperature, if you want it:** an optional extra. On a Mac you can pick chip, body, SSD or GPU. On Windows it's off by default.
 
-```bash
-brew install --cask martinmrm34/tap/mac-vitals
-```
+Details for each app:
+- **[Mac Vitals](mac/README.md):** menu bar app, Swift and SwiftUI
+- **[PC Vitals](windows/README.md):** taskbar app, C# and .NET
 
-That's it: the cask clears macOS's download quarantine for you, so there is no "Open Anyway" step. Update later with `brew upgrade --cask mac-vitals`.
+## Check a download is genuine
 
-### Manually
-
-1. Download **MacVitals-x.y.z.dmg** from the [latest release](../../releases/latest).
-2. Open it and drag **Mac Vitals** into **Applications**.
-3. Open Mac Vitals. macOS will say it can't check the app for malicious software, because Mac Vitals is free and not signed with a paid Apple Developer ID. Click **Done**.
-4. Open **System Settings → Privacy & Security**, scroll down to the message about Mac Vitals and click **Open Anyway**. Confirm with your password, then click **Open**.
-
-You only do this once. If you prefer the Terminal, this does the same:
+Every release is built by GitHub Actions from the tagged source, and each file comes with a signed build-provenance attestation. With the [GitHub CLI](https://cli.github.com):
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/Mac Vitals.app"
-```
-
-The gauge appears in the top-right corner, and its icon appears in the menu bar. Everything else is in that menu.
-
-### Check a download is genuine
-
-Every release is built by GitHub Actions from the tagged source and comes with a signed build-provenance attestation. With the [GitHub CLI](https://cli.github.com):
-
-```bash
-gh attestation verify MacVitals-<version>.dmg --repo MartinMRM34/mac-vitals
+gh attestation verify <downloaded file> --repo MartinMRM34/vitals
 ```
 
 Each release also lists SHA-256 checksums in `SHA256SUMS.txt`.
 
-## Using it
+## Repository layout
 
-| Menu item | What it does |
+| Folder | What's in it |
 |---|---|
-| Show Floating Gauge (⌘G) | Shows or hides the gauge |
-| Gauge Position | Top right, top left, bottom right or bottom left |
-| Show Numbers in Menu Bar | Adds `CPU% · GB used` next to the menu bar icon |
-| Open Details… (⌘D) | The full window with history, memory breakdown and top apps |
-| Temperature Sensor | Choose which temperature the menu bar and centre dot follow: Chip, Graphics, Body or SSD. Shows every reading and the fan speeds |
-| Open at Login | Starts Mac Vitals when you log in |
+| [`mac/`](mac) | The Mac app. Build it with `mac/scripts/build-app.sh` |
+| [`windows/`](windows) | The Windows app. Build it with `windows/scripts/publish.sh` (needs the .NET 10 SDK) |
+| [`release-notes/`](release-notes) | Notes for every release |
+| `VERSION` | One version number, shared by both apps |
 
-## About the readings
-
-- **CPU** is the share of all cores in use over the last 2 seconds, split into user and system time.
-- **Memory used** is app memory + wired + compressed, the same as Activity Monitor's "Memory Used". Cached files are not counted, because macOS frees them the moment an app needs the space.
-- **Thermal state** is macOS's own level (Normal, Fair, Serious, Critical), the one it uses to decide when to slow the chip down.
-- **Temperatures in °C.** macOS shares three sensor groups with any app, no password needed, and Mac Vitals reads them directly:
-
-  | Sensor | What it is | Blue (warm) from | Red (hot) from |
-  |---|---|---|---|
-  | Chip (CPU) | The hottest of the chip's die sensors | 80 °C | 95 °C |
-  | Body | The battery sensor, which sits under the palm rest and trackpad, so it follows how warm the case feels | 40 °C | 45 °C |
-  | SSD | The internal storage | 60 °C | 70 °C |
-  | Graphics (GPU) | Needs macmon, see below | 80 °C | 95 °C |
-
-  Body is the default (Macs without a battery fall back to Chip). Pick another under **Temperature Sensor** in the menu, or click a row in the details window. Your choice shows in the menu bar numbers and colours the centre dot. The aluminium case is the Mac's heat sink, so a warm body reading under load is normal; charging also warms it.
-- **GPU temperature and fan speeds (optional).** macOS keeps these for admin tools. The free, open-source [macmon](https://github.com/vladkens/macmon) reads them without a password. Install it and Mac Vitals picks it up automatically (open the menu once, or relaunch):
-
-  ```bash
-  brew install macmon
-  ```
-
-  Mac Vitals runs `macmon pipe` in the background every 2 seconds and stops it when you quit.
-- **Top apps** lists your own apps. macOS only lets admin tools read system processes such as WindowServer.
-
-## Security
-
-- No network access, no admin rights, no entitlements, no third-party libraries. Hardened runtime is on.
-- Not sandboxed, because the sandbox would stop it reading other apps' CPU and memory use.
-- The optional macmon helper is only run from Homebrew's install folder, after checking its owner and permissions.
-- Not notarized (no paid Apple Developer ID), which is why macOS asks you to allow it once. Releases are verifiable with the attestation above.
-
-Found a problem? Please open an issue.
-
-## Build from source
-
-Needs Xcode 16 or later (or the Swift toolchain) on macOS 14+.
-
-```bash
-git clone https://github.com/MartinMRM34/mac-vitals.git
-cd mac-vitals
-./scripts/build-app.sh          # → build/Mac Vitals.app, dist/MacVitals-<version>.dmg and .zip
-open "build/Mac Vitals.app"
-```
-
-For quick iteration, `swift run` starts it straight from the package.
+Found a problem or have an idea? Please [open an issue](https://github.com/MartinMRM34/vitals/issues).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The Windows app includes LibreHardwareMonitorLib and related libraries (MPL-2.0); see [windows/THIRD-PARTY-NOTICES.md](windows/THIRD-PARTY-NOTICES.md).

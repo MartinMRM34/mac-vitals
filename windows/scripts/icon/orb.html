@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Renders the app icon (the floating gauge) at the size given in ?s=. Used by scripts/make-icon.sh. -->
+<html><body style="margin:0;background:transparent">
+<canvas id="c"></canvas>
+<script>
+const s = +(new URLSearchParams(location.search).get('s') || 256);
+const c = document.getElementById('c'); c.width = c.height = s;
+const g = c.getContext('2d'), k = s / 64, m = s / 2;
+g.fillStyle = 'rgba(24,24,28,0.94)'; g.beginPath(); g.arc(m, m, s / 2, 0, 7); g.fill();
+function ring(d, f, color) {
+  const r = (d - 5.5) * k / 2, a0 = 0.75 * Math.PI;
+  g.lineWidth = 5.5 * k; g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255,255,255,0.13)'; g.beginPath(); g.arc(m, m, r, a0, a0 + 1.5 * Math.PI); g.stroke();
+  g.strokeStyle = color; g.beginPath(); g.arc(m, m, r, a0, a0 + 1.5 * Math.PI * f); g.stroke();
+}
+ring(48, 0.62, 'rgb(168,171,255)');
+ring(30, 0.78, 'rgb(79,224,201)');
+g.fillStyle = 'rgba(77,194,122,0.28)'; g.beginPath(); g.arc(m, m, 6.5 * k, 0, 7); g.fill();
+g.fillStyle = 'rgb(77,194,122)'; g.beginPath(); g.arc(m, m, 3.6 * k, 0, 7); g.fill();
+</script></body></html>

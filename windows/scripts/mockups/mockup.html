@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- Mockups for the README, drawn with the same sizes and colours as the C# code (DetailsPanel.cs, TrayIcons.cs,
+     FloatingGauge.cs). Rendered to docs/*.png by scripts/make-mockups.sh. ?view=panel|tray|gauge -->
+<html><head><meta charset="utf-8">
+<style>
+  body { margin: 0; background: transparent; font-family: "Segoe UI", -apple-system, system-ui, sans-serif; }
+  canvas { display: block; }
+</style></head><body>
+<canvas id="c"></canvas>
+<script>
+const view = new URLSearchParams(location.search).get('view') || 'panel';
+const C = { cpu:'rgb(168,171,255)', mem:'rgb(79,224,201)', mod:'rgb(232,161,77)', standby:'rgb(140,140,150)',
+            ok:'rgb(77,194,122)', warm:'rgb(79,168,255)', hot:'rgb(255,117,117)',
+            bg:'rgb(32,32,34)', card:'rgb(44,44,47)', text:'rgb(240,240,242)', sec:'rgb(160,160,168)', ter:'rgb(112,112,120)', track:'rgb(60,60,66)' };
+const cv = document.getElementById('c'), g = cv.getContext('2d'), dpr = 2;
+function size(w, h) { cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px'; g.scale(dpr, dpr); }
+function rr(x, y, w, h, r, fill) { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }
+function dot(x, y, d, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, d / 2, 0, 7); g.fill(); }
+function text(t, x, y, font, color, align = 'left') { g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'top'; g.fillText(t, x, y); }
+function ring(cx, cy, d, f, color, lw, track) {
+  const r = (d - lw) / 2, a0 = 0.75 * Math.PI; g.lineCap = 'round'; g.lineWidth = lw;
+  g.strokeStyle = track; g.beginPath(); g.arc(cx, cy, r, a0, a0 + 1.5 * Math.PI); g.stroke();
+  g.strokeStyle = color; g.beginPath(); g.arc(cx, cy, r, a0, a0 + 1.5 * Math.PI * f); g.stroke();
+}
+const F = (px, w = 400) => `${w} ${px}px "Segoe UI", -apple-system, system-ui, sans-serif`;
+
+// Sample data: an i7-13700K / RTX 5070 / 32 GB desktop doing some work
+const S = { cpu: 14, user: 9, sys: 5, inUse: 17.6, total: 31.8, modified: 0.4, cached: 9.1, free: 4.7,
+            temps: { CPU: 52, GPU: 44, SSD: 41, Board: 34 } };
+
+function orb(cx, cy, D, cpu, mem, level, shadow) {
+  const k = D / 64;
+  if (shadow) { g.save(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 10 * k; g.shadowOffsetY = 3 * k; }
+  dot(cx, cy, D, 'rgba(24,24,28,0.91)');
+  if (shadow) g.restore();
+  ring(cx, cy, 48 * k, cpu, C.cpu, 5.5 * k, 'rgba(255,255,255,0.13)');
+  ring(cx, cy, 30 * k, mem, C.mem, 5.5 * k, 'rgba(255,255,255,0.13)');
+  dot(cx, cy, 13 * k, level.replace('rgb', 'rgba').replace(')', ',0.28)'));
+  dot(cx, cy, 7.2 * k, level);
+  g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 0.5 * k; g.beginPath(); g.arc(cx, cy, D / 2 - 0.25, 0, 7); g.stroke();
+}
+
+if (view === 'gauge') {
+  size(220, 92);
+  // the three dot states, as in the README
+  [[C.ok, 0.14, 0.55], [C.warm, 0.58, 0.71], [C.hot, 0.93, 0.9]].forEach(([lvl, c, m], i) => orb(40 + i * 70, 44, 64, c, m, lvl, true));
+}
+
+if (view === 'tray') {
+  const W = 420, H = 48; size(W, H);
+  g.fillStyle = 'rgb(28,28,30)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(0, 0, W, 1);
+  const y = H / 2, iy = y - 8;
+  // chevron
+  g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(18, y + 3); g.lineTo(23, y - 2); g.lineTo(28, y + 3); g.stroke();
+  // gauge icon (16 px, white on dark taskbar, drawn on the Mac's 18 pt grid)
+  const gx = 52, s = 16 / 18;
+  function arc(r, f, a) { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 2.2 * s; g.lineCap = 'round'; g.beginPath(); g.arc(gx, y, r * s, 0.75 * Math.PI, 0.75 * Math.PI + 1.5 * Math.PI * f); g.stroke(); }
+  arc(7.4, 1, 0.3); arc(3.9, 1, 0.3); arc(7.4, S.cpu / 100, 1); arc(3.9, S.inUse / S.total, 1);
+  // number icons
+  function num(x, t, accent) {
+    text(t, x, iy - 1, F(13, 700), '#fff', 'center');
+    rr(x - 5.5, iy + 14, 11, 2, 1, accent);
+  }
+  num(82, String(S.cpu), C.cpu); num(108, String(Math.round(S.inUse)), C.mem);
+  // system icons + clock
+  text('ENG', 170, y - 8, F(11), 'rgba(255,255,255,0.9)');
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.2;
+  [212, 236].forEach(x => { g.beginPath(); g.arc(x, y, 6, 0, 7); g.stroke(); });
+  g.beginPath(); g.moveTo(256, y + 5); g.lineTo(256, y - 5); g.lineTo(264, y - 5); g.lineTo(264, y + 5); g.closePath(); g.stroke();
+  text('15:42', W - 50, y - 15, F(12), '#fff', 'center');
+  text('30-11-2026', W - 50, y + 1, F(12), '#fff', 'center');
+  // tooltip
+}
+
+if (view === 'panel') {
+  const W = 380, Pad = 16, Gap = 10, CP = 12;
+  const H = 848; size(W, H);
+  rr(0, 0, W, H, 8, C.bg);
+  let x = Pad, w = W - 2 * Pad, y = Pad;
+  text('PC Vitals', x, y, F(17, 600), C.text);
+  text('Intel Core i7-13700K · 32 GB · Windows 11 Pro 25H2', x, y + 24, F(11.5), C.sec);
+  y += 42 + Gap;
+  const half = (w - Gap) / 2;
+  function gauge(gx, title, f, color, value, detail) {
+    rr(gx, y, half, 144, 10, C.card);
+    text(title, gx + CP, y + CP - 1, F(11, 600), C.sec);
+    ring(gx + half / 2, y + 30 + 44, 88, f, color, 9, C.track);
+    text(value, gx + half / 2, y + 30 + 44 - 11, F(17, 600), C.text, 'center');
+    text(detail, gx + half / 2, y + 144 - CP - 12, F(11.5), C.sec, 'center');
+  }
+  gauge(x, 'CPU', S.cpu / 100, C.cpu, S.cpu + '%', `${S.user}% user · ${S.sys}% system`);
+  gauge(x + half + Gap, 'MEMORY', S.inUse / S.total, C.mem, S.inUse.toFixed(1) + ' GB', `of ${S.total} GB in use`);
+  y += 144 + Gap;
+
+  // history
+  rr(x, y, w, 128, 10, C.card);
+  text('LAST 3 MINUTES', x + CP, y + CP - 1, F(11, 600), C.sec);
+  text("CPU", x + w - CP - 92, y + CP - 1, F(11.5), C.sec); dot(x + w - CP - 100, y + CP + 7, 7, C.cpu);
+  text("Memory", x + w - CP - 44, y + CP - 1, F(11.5), C.sec); dot(x + w - CP - 52, y + CP + 7, 7, C.mem);
+  const ch = { x: x + CP + 24, y: y + CP + 26, w: w - 2 * CP - 24, h: 128 - 2 * CP - 28 };
+  g.setLineDash([1, 2]); g.strokeStyle = C.track; g.lineWidth = 1;
+  [0, 50, 100].forEach(v => { const gy = ch.y + ch.h - ch.h * v / 100; g.beginPath(); g.moveTo(ch.x, gy); g.lineTo(ch.x + ch.w, gy); g.stroke(); text(String(v), ch.x - 6, gy - 7, F(10.5), C.ter, 'right'); });
+  g.setLineDash([]);
+  const N = 90, cpuPts = [], memPts = [];
+  for (let i = 0; i < N; i++) {
+    const t = i / N;
+    cpuPts.push(8 + 6 * Math.sin(i * 0.7) * Math.sin(i * 0.13) + (i > 52 && i < 64 ? 38 * Math.sin((i - 52) / 12 * Math.PI) : 0) + 3 * Math.sin(i * 2.1));
+    memPts.push(52 + 3 * t + (i > 54 ? 1.8 : 0) + 0.4 * Math.sin(i * 0.5));
+  }
+  const px = i => ch.x + ch.w * i / (N - 1), py = v => ch.y + ch.h - ch.h * Math.max(0, Math.min(100, v)) / 100;
+  g.fillStyle = 'rgba(79,224,201,0.14)'; g.beginPath(); g.moveTo(px(0), py(memPts[0])); memPts.forEach((v, i) => g.lineTo(px(i), py(v))); g.lineTo(px(N - 1), ch.y + ch.h); g.lineTo(px(0), ch.y + ch.h); g.fill();
+  [[memPts, C.mem], [cpuPts, C.cpu]].forEach(([pts, col]) => { g.strokeStyle = col; g.lineWidth = 1.6; g.lineJoin = 'round'; g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(px(i), py(v)) : g.moveTo(px(i), py(v))); g.stroke(); });
+  y += 128 + Gap;
+
+  // memory
+  rr(x, y, w, 108, 10, C.card);
+  text('MEMORY', x + CP, y + CP - 1, F(11, 600), C.sec);
+  const bar = { x: x + CP, y: y + CP + 24, w: w - 2 * CP };
+  g.save(); g.beginPath(); g.roundRect(bar.x, bar.y, bar.w, 10, 5); g.clip();
+  g.fillStyle = C.track; g.fillRect(bar.x, bar.y, bar.w, 10);
+  let bx = bar.x; [[S.inUse, C.mem], [S.modified, C.mod], [S.cached, C.standby]].forEach(([v, col]) => { const bw = bar.w * v / S.total; g.fillStyle = col; g.fillRect(bx, bar.y, bw, 10); bx += bw; });
+  g.restore();
+  const col = (bar.w - 20) / 2, ry = bar.y + 22;
+  [['In use', S.inUse.toFixed(1) + ' GB', C.mem], ['Modified', '410 MB', C.mod], ['Cached', S.cached.toFixed(2) + ' GB', C.standby], ['Free', S.free.toFixed(2) + ' GB', C.track]]
+    .forEach(([l, v, c], i) => { const lx = bar.x + (i % 2) * (col + 20), ly = ry + Math.floor(i / 2) * 22; rr(lx, ly + 5, 8, 8, 2, c); text(l, lx + 14, ly + 1, F(13), C.sec); text(v, lx + col, ly + 1, F(13), C.text, 'right'); });
+  y += 108 + Gap;
+
+  // chips
+  const third = (w - 2 * Gap) / 3;
+  [['MEMORY LOAD', 'Normal', C.ok, '43% available'], ['COMMITTED', '21.4 GB', C.ok, 'of 36.8 GB'], ['UPTIME', '2d 4h', null, '312 processes']]
+    .forEach(([t, v, lvl, h], i) => { const cx = x + i * (third + Gap); rr(cx, y, third, 62, 10, C.card); text(t, cx + 10, y + 8, F(10.5), C.sec); let vx = cx + 10; if (lvl) { dot(vx + 4, y + 32, 8, lvl); vx += 14; } text(v, vx, y + 23, F(14, 600), C.text); text(h, cx + 10, y + 43, F(10.5), C.sec); });
+  y += 62 + Gap;
+
+  // apps
+  rr(x, y, w, 214, 10, C.card);
+  text('TOP APPS', x + CP, y + CP - 1, F(11, 600), C.sec);
+  const ss = { x: x + w - CP - 140, y: y + CP - 5 };
+  rr(ss.x, ss.y, 140, 22, 6, C.track); rr(ss.x + 2, ss.y + 2, 66, 18, 5, 'rgb(78,78,86)');
+  text('CPU', ss.x + 35, ss.y + 4, F(11.5, 600), C.text, 'center'); text('Memory', ss.x + 105, ss.y + 4, F(11.5), C.sec, 'center');
+  const apps = [['chrome (23)', 5.8], ['Code (11)', 2.9], ['Desktop Window Manager', 1.4], ['Discord (6)', 0.9], ['Service Host (svchost) (91)', 0.8], ['explorer', 0.4], ['PCVitals', 0.1]];
+  let ay = y + CP + 26;
+  apps.forEach(([n, v]) => { text(n, x + CP, ay, F(13), C.text); const tx = x + w - CP - 136; rr(tx, ay + 7, 70, 5, 2.5, C.track); rr(tx, ay + 7, Math.max(5, 70 * v / 5.8), 5, 2.5, C.cpu); text(v.toFixed(1) + '%', x + w - CP, ay + 2, F(11.5), C.sec, 'right'); ay += 20; });
+  text('Every process, grouped by name. CPU is a share of all cores.', x + CP, y + 214 - CP - 13, F(10.5), C.ter);
+  y += 214 + Gap;
+  // temperature: optional, off by default
+  rr(x, y, w, 62, 10, C.card);
+  text('TEMPERATURE · OPTIONAL', x + CP, y + CP - 1, F(11, 600), C.sec);
+  text('Off. Turn on to show GPU, CPU and board temperatures…', x + CP, y + CP + 22, F(11.5), 'rgb(79,168,255)');
+}
+</script></body></html>
