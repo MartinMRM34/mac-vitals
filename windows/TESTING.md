@@ -87,6 +87,7 @@ Then: right-click the zip → **Extract All…** → into `%LOCALAPPDATA%\PC Vit
 - [ ] It stays on top of normal windows, and of the taskbar when that is at the same corner.
 - [ ] It does **not** appear in Alt+Tab, Win+Tab or as a taskbar button.
 - [ ] **Gauge Position**: all four corners work and sit just inside the work area (the bottom ones above the taskbar).
+- [ ] **Gauge Style → Pill with Numbers**: the gauge becomes a dark pill with white rings and `13% · 19.1G` (plus `· GPU 40°` once temperatures are on), like the Mac menu bar. It stays in its corner as the numbers change, fades on hover, lets clicks through, and is sharp at 100 %, 125 % and 150 %. **Circles** brings the round gauge back, and the choice is remembered after restart.
 - [ ] Changing display scaling, or plugging/unplugging a monitor, keeps it in the right corner of the main screen at the right size.
 - [ ] A borderless-fullscreen game: the gauge shows on top. (Exclusive-fullscreen games may hide it — note which.)
 - [ ] **Show Floating Gauge** off/on works and is remembered after restart.

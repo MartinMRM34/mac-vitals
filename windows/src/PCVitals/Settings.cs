@@ -17,6 +17,18 @@ public static class CornerInfo
     };
 }
 
+/// <summary>How the floating gauge looks: the round orb, or a pill like the Mac menu bar item (rings plus numbers).</summary>
+public enum GaugeStyle { Circles, Pill }
+
+public static class GaugeStyleInfo
+{
+    public static string Title(this GaugeStyle style) => style switch
+    {
+        GaugeStyle.Pill => "Pill with Numbers",
+        _ => "Circles",
+    };
+}
+
 /// <summary>
 /// Preferences, saved as JSON in %APPDATA%\PC Vitals\settings.json. A copy running as administrator reads them
 /// but never writes: changes made there last until it quits (see <see cref="Elevation"/>).
@@ -25,6 +37,7 @@ public sealed class Settings
 {
     public bool ShowGauge { get; set; } = true;
     public Corner Corner { get; set; } = Corner.TopRight;
+    public GaugeStyle GaugeStyle { get; set; } = GaugeStyle.Circles;
     public bool NumberCpu { get; set; }
     public bool NumberMemory { get; set; }
     public bool NumberTemperature { get; set; }
@@ -51,6 +64,7 @@ public sealed class Settings
             {
                 var defaults = new Settings();
                 if (!Enum.IsDefined(loaded.Corner)) loaded.Corner = defaults.Corner;
+                if (!Enum.IsDefined(loaded.GaugeStyle)) loaded.GaugeStyle = defaults.GaugeStyle;
                 if (!Enum.IsDefined(loaded.TempSource)) loaded.TempSource = defaults.TempSource;
                 return loaded;
             }

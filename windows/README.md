@@ -22,7 +22,7 @@ A tiny CPU and memory gauge for the Windows taskbar. The Windows sibling of [Mac
 
 - Live two-ring gauge in the notification area. Click it for the details panel, right-click for the menu.
 - One tray icon, so there's only one to keep on the taskbar. It can show numbers instead of the rings: CPU %, memory in use (GB) and temperature, each marked in its own colour
-- Floating 64 px gauge in any screen corner, always on top. Clicks pass straight through it, and it fades away when your pointer moves over it.
+- Floating gauge in any screen corner, always on top: the 64 px rings, or a pill like the Mac menu bar item, with a small gauge and the numbers (`13% · 19.1G · GPU 40°`). Clicks pass straight through it, and it fades away when your pointer moves over it.
 - Details panel: CPU and memory gauges, a 3-minute history chart, Task Manager–style memory split (in use, modified, cached, free), memory load, committed memory, uptime, and your busiest apps by CPU or memory
 - Follows Windows' light or dark mode, and stays sharp at any display scaling
 - Open at Login, as a normal user
@@ -75,6 +75,7 @@ Each release also lists SHA-256 checksums in `SHA256SUMS.txt`. In PowerShell: `G
 | Open Details… | The details panel (same as left-clicking the icon). Esc or clicking elsewhere closes it. |
 | Show Floating Gauge | Shows or hides the gauge |
 | Gauge Position | Top right, top left, bottom right or bottom left |
+| Gauge Style | **Circles** (the round gauge) or **Pill with Numbers**: a small gauge followed by CPU %, memory in use (GB) and, once temperatures are on, °C, like the Mac menu bar |
 | Numbers in Taskbar Icon | Shows CPU %, memory in use (GB) and, once temperatures are on, °C inside the tray icon instead of the rings. Pick one, two or all three; it stays one icon. |
 | Temperature (optional) | Off (the default), Auto, CPU, GPU, SSD or Board. See below. |
 | Show CPU Temperature… | Shown while temperatures are on but the CPU can't be read; explains how to fix that |

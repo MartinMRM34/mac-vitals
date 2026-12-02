@@ -3,7 +3,8 @@ using System.Drawing.Imaging;
 namespace PCVitals;
 
 /// <summary>
-/// The floating gauge: outer ring CPU, inner ring memory, centre dot green / blue / red.
+/// The floating gauge, in one of two styles: the orb (outer ring CPU, inner ring memory, centre dot green / blue /
+/// red), or a pill like the Mac menu bar item (a small two-ring gauge followed by "18% · 15.4G · 45°").
 /// A borderless, always-on-top, click-through layered window in one corner of the main screen.
 /// It fades away while the pointer is over it, like the Mac version.
 /// </summary>
@@ -11,6 +12,9 @@ public sealed class FloatingGauge : Form
 {
     private const float PanelSize = 84;   // logical px; the 64 px orb sits inside with room for its shadow
     private const float OrbSize = 64;
+
+    // The pill, in logical px: 26 tall like a roomy menu bar, with a margin around it for its shadow.
+    private const float PillHeight = 26, PillMargin = 7, PillPadding = 9, PillGauge = 18, PillGap = 6, PillFont = 12.5f;
 
     private readonly VitalsStore _store;
     private readonly System.Windows.Forms.Timer _hover = new() { Interval = 40 };
@@ -53,6 +57,13 @@ public sealed class FloatingGauge : Form
         set { _store.Settings.Corner = value; _store.Settings.Save(); Place(); }
     }
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public GaugeStyle Style
+    {
+        get => _store.Settings.GaugeStyle;
+        set { _store.Settings.GaugeStyle = value; _store.Settings.Save(); if (Visible) Place(); }
+    }
+
     public void ShowGauge()
     {
         _store.Settings.ShowGauge = true;
@@ -82,12 +93,56 @@ public sealed class FloatingGauge : Form
     {
         var area = (Screen.PrimaryScreen ?? Screen.AllScreens[0]).WorkingArea;
         _scale = Native.ScaleAt(new Point(area.Left + area.Width / 2, area.Top + area.Height / 2));
-        int size = (int)Math.Round(PanelSize * _scale);
-        int inset = (int)Math.Round(2 * _scale);
-        int x = Corner is Corner.TopLeft or Corner.BottomLeft ? area.Left + inset : area.Right - size - inset;
-        int y = Corner is Corner.BottomLeft or Corner.BottomRight ? area.Bottom - size - inset : area.Top + inset;
-        Bounds = new Rectangle(x, y, size, size);
+        var size = WindowSize();
+        int inset = (int)Math.Round((Style == GaugeStyle.Pill ? 4 : 2) * _scale);
+        int x = Corner is Corner.TopLeft or Corner.BottomLeft ? area.Left + inset : area.Right - size.Width - inset;
+        int y = Corner is Corner.BottomLeft or Corner.BottomRight ? area.Bottom - size.Height - inset : area.Top + inset;
+        Bounds = new Rectangle(new Point(x, y), size);
         Render();
+    }
+
+    /// <summary>The window size for the current style. The pill's width follows the shape of its text, not its digits.</summary>
+    private Size WindowSize()
+    {
+        if (Style != GaugeStyle.Pill)
+        {
+            int side = (int)Math.Round(PanelSize * _scale);
+            return new Size(side, side);
+        }
+        string shape = new(PillText().Select(ch => char.IsAsciiDigit(ch) ? '0' : ch).ToArray());
+        float width = PillMargin * 2 + PillPadding * 2 + PillGauge + PillGap + TextWidth(shape) / _scale;
+        return new Size((int)Math.Ceiling(width * _scale), (int)Math.Ceiling((PillHeight + PillMargin * 2) * _scale));
+    }
+
+    /// <summary>The Mac menu bar's numbers: "18% · 15.4G", plus " · 45°" (or " · GPU 45°") while a temperature is on.</summary>
+    private string PillText()
+    {
+        var s = _store.Snapshot;
+        string text = $"{Math.Round(s.CpuTotal):0}% · {Format.Gigabytes(s.MemInUse)}G";
+        if (_store.Settings.TempSource != TempSource.Off && _store.Temperature is { } t)
+            text += _store.ActiveSource == TempSource.Cpu ? $" · {t:0}°" : $" · {_store.ActiveSource.Title()} {t:0}°";
+        return text;
+    }
+
+    private Font? _pillFont;
+    private float _pillFontScale;
+
+    private Font PillFontAt(float scale)
+    {
+        if (_pillFont is null || _pillFontScale != scale)
+        {
+            _pillFont?.Dispose();
+            _pillFont = new Font("Segoe UI Semibold", PillFont * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+            _pillFontScale = scale;
+        }
+        return _pillFont;
+    }
+
+    private float TextWidth(string text)
+    {
+        using var bmp = new Bitmap(1, 1);
+        using var g = Graphics.FromImage(bmp);
+        return g.MeasureString(text, PillFontAt(_scale), PointF.Empty, StringFormat.GenericTypographic).Width;
     }
 
     private void OnUpdated()
@@ -129,16 +184,75 @@ public sealed class FloatingGauge : Form
     private void Render()
     {
         if (!IsHandleCreated || Width <= 0) return;
+        if (WindowSize() != Size)
+        {
+            Place();   // the pill's text got a digit longer or shorter, or the style changed; Place renders again
+            return;
+        }
         using var bmp = new Bitmap(Width, Height, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(bmp))
         {
             Draw.HighQuality(g);
             g.Clear(Color.Transparent);
-            float orb = OrbSize * _scale;
-            var rect = new RectangleF((Width - orb) / 2f, (Height - orb) / 2f, orb, orb);
-            DrawOrb(g, rect, _cpu, _memory, _store.Level, shadow: true);
+            if (Style == GaugeStyle.Pill)
+            {
+                float m = PillMargin * _scale;
+                DrawPill(g, new RectangleF(m, m, Width - 2 * m, PillHeight * _scale), _scale, _cpu, _memory, _store.Level,
+                    PillText(), PillFontAt(_scale));
+            }
+            else
+            {
+                float orb = OrbSize * _scale;
+                var rect = new RectangleF((Width - orb) / 2f, (Height - orb) / 2f, orb, orb);
+                DrawOrb(g, rect, _cpu, _memory, _store.Level, shadow: true);
+            }
         }
         Push(bmp, (byte)_alpha);
+    }
+
+    /// <summary>
+    /// The Mac menu bar item as a floating pill: a dark rounded bar holding the two-ring gauge (outer CPU, inner
+    /// memory, white like the menu bar's template image) and the numbers. A dot in the gauge shows warm or hot.
+    /// </summary>
+    public static void DrawPill(Graphics g, RectangleF pill, float k, double cpu, double memory, Level level, string text, Font font)
+    {
+        float radius = pill.Height / 2;
+        for (int i = 5; i >= 1; i--)   // soft shadow, a little lower than the pill
+        {
+            var spread = RectangleF.Inflate(pill, i * k * 0.9f, i * k * 0.9f);
+            spread.Offset(0, 1.5f * k);
+            Draw.FillRounded(g, spread, spread.Height / 2, Color.FromArgb((int)(8 + (5 - i) * 3), 0, 0, 0));
+        }
+        Draw.FillRounded(g, pill, radius, Color.FromArgb(232, 24, 24, 28));
+        using (var path = Draw.RoundedRect(RectangleF.Inflate(pill, -0.5f, -0.5f), radius - 0.5f))
+        using (var border = new Pen(Color.FromArgb(36, 255, 255, 255), Math.Max(1, 0.5f * k)))
+            g.DrawPath(border, path);
+
+        // Gauge, on the Mac's 18-point grid: 270° arcs from the lower left, 2.2 wide, tracks at 28 %.
+        var c = new PointF(pill.X + (PillPadding + PillGauge / 2) * k, pill.Y + pill.Height / 2);
+        void Arc(float r, double fraction, double alpha)
+        {
+            float sweep = 270f * (float)Math.Clamp(fraction, 0, 1);
+            if (sweep < 0.5f) return;
+            using var pen = Draw.RoundPen(Draw.Alpha(Color.White, alpha), 2.2f * k);
+            g.DrawArc(pen, c.X - r * k, c.Y - r * k, 2 * r * k, 2 * r * k, 135, sweep);
+        }
+        Arc(7.4f, 1, 0.28);
+        Arc(3.9f, 1, 0.28);
+        Arc(7.4f, cpu, 1);
+        Arc(3.9f, memory, 1);
+        if (level != Level.Ok) Draw.Dot(g, c, 3.2f * k, Palette.For(level));
+
+        // Numbers, vertically centred on the digits' ink rather than the font's line box.
+        var hint = g.TextRenderingHint;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;   // no ClearType on a layered window
+        float x = pill.X + (PillPadding + PillGauge + PillGap) * k;
+        float cap = font.Size * 0.70f;   // Segoe UI digit height is about 70 % of the em
+        float ascent = font.Size * font.FontFamily.GetCellAscent(font.Style) / font.FontFamily.GetEmHeight(font.Style);
+        float y = MathF.Round(c.Y + cap / 2 - ascent);
+        using (var brush = new SolidBrush(Color.FromArgb(242, 255, 255, 255)))
+            g.DrawString(text, font, brush, MathF.Round(x), y, StringFormat.GenericTypographic);
+        g.TextRenderingHint = hint;
     }
 
     /// <summary>Draws the orb into <paramref name="orb"/>, scaled from the Mac's 64-point design.</summary>
@@ -210,6 +324,7 @@ public sealed class FloatingGauge : Form
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
             _hover.Dispose();
             _topmost.Dispose();
+            _pillFont?.Dispose();
         }
         base.Dispose(disposing);
     }

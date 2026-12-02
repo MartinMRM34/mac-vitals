@@ -119,6 +119,11 @@ public sealed class TrayApp : ApplicationContext
             position.DropDownItems.Add(Item(corner.Title(), () => _floating.Corner = corner, check: _floating.Corner == corner));
         _menu.Items.Add(position);
 
+        var style = new ToolStripMenuItem("Gauge Style");
+        foreach (var option in Enum.GetValues<GaugeStyle>())
+            style.DropDownItems.Add(Item(option.Title(), () => _floating.Style = option, check: _floating.Style == option));
+        _menu.Items.Add(style);
+
         var numbers = new ToolStripMenuItem("Numbers in Taskbar Icon");
         numbers.DropDownItems.Add(Item("CPU %", () => Toggle(() => _settings.NumberCpu = !_settings.NumberCpu), check: _settings.NumberCpu));
         numbers.DropDownItems.Add(Item("Memory in use (GB)", () => Toggle(() => _settings.NumberMemory = !_settings.NumberMemory), check: _settings.NumberMemory));
