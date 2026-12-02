@@ -29,8 +29,9 @@ public static class TrayIcons
                 using var pen = Draw.RoundPen(Draw.Alpha(ink, alpha), 2.2f * s);
                 g.DrawArc(pen, c.X - radius, c.Y - radius, radius * 2, radius * 2, 135, sweep);
             }
-            Arc(7.4f * s, 1, 0.3);
-            Arc(3.9f * s, 1, 0.3);
+            // Tracks strong enough that the icon is easy to find (and right-click) even when CPU and memory are low.
+            Arc(7.4f * s, 1, 0.5);
+            Arc(3.9f * s, 1, 0.5);
             Arc(7.4f * s, cpu, 1);
             Arc(3.9f * s, memory, 1);
             if (level != Level.Ok) Draw.Dot(g, c, 3.2f * s, Palette.For(level));
