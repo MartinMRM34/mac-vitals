@@ -10,6 +10,6 @@ shot() { # <view> <width> <height>
     --screenshot="docs/$1.png" "file://$PWD/scripts/mockups/mockup.html?view=$1" >/dev/null 2>&1
 }
 shot panel 380 848
-shot tray 420 48
+# docs/windows/tray.png and pill.png are real Windows 11 screenshots now; don't overwrite them.
 shot gauge 220 92
 ls -la docs

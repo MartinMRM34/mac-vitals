@@ -7,7 +7,9 @@
   &nbsp;&nbsp;
   <img src="docs/mac/menubar.png" width="96" alt="Mac menu bar readout: 18% CPU · 38.6 GB memory used">
   &nbsp;&nbsp;
-  <img src="docs/windows/tray.png" width="260" alt="Windows taskbar with the PC Vitals gauge and its CPU and memory numbers">
+  <img src="docs/windows/pill.png" width="138" alt="PC Vitals floating gauge in pill style: 7% · 11.5G · 46°">
+  &nbsp;&nbsp;
+  <img src="docs/windows/tray.png" width="258" alt="Windows 11 taskbar corner with the single PC Vitals gauge icon next to the clock">
 </p>
 
 Free and open source (MIT). No account, no network access, no tracking.
@@ -26,11 +28,11 @@ Vitals is free, so it isn't signed with a paid Apple or Microsoft certificate, a
 
 ## What you get
 
-- **CPU and memory, always visible:** a live gauge in the menu bar or taskbar, with optional numbers (`18% · 38.6G`). On Windows it's a single tray icon, and the floating gauge can show the numbers.
+- **CPU and memory, always visible:** a live gauge in the menu bar or taskbar, with optional numbers (`18% · 38.6G`). On Windows it's a single tray icon, and the floating gauge shows the numbers in its pill style.
 - **A floating gauge:** the outer ring is CPU, the inner ring is memory, and the centre dot turns blue, then red, when your computer is under strain. Clicks pass through it, and it fades when your pointer comes near. On Windows it can also be a pill with the numbers, like the Mac menu bar.
 - **A details view:** a 3-minute history, a memory breakdown (like Activity Monitor's or Task Manager's), memory pressure, and your busiest apps by CPU or memory.
 - **Light on your computer:** it reads system counters every 2 seconds and barely registers in its own CPU list.
-- **Temperature, if you want it:** an optional extra. On a Mac you can pick chip, body, SSD or GPU. On Windows it's off by default, and an optional Sensor Helper service lets PC Vitals show CPU temperatures without running as administrator.
+- **Temperature, if you want it:** an optional extra. On a Mac you can pick chip, body, SSD or GPU. On Windows it's off by default. GPU temperatures work as they are; for CPU, motherboard and SSD, install the free PawnIO driver and PC Vitals' optional [Sensor Helper](windows/README.md#optional-temperatures), so PC Vitals never has to run as administrator.
 
 Details for each app:
 - **[Mac Vitals](mac/README.md):** menu bar app, Swift and SwiftUI

@@ -4,12 +4,17 @@
 
 A tiny CPU and memory gauge for the Windows taskbar. The Windows sibling of [Mac Vitals](../mac/README.md): it lives in the notification area and, if you like, in one corner of your screen, and never gets in the way.
 
-> The pictures below are **mockups** drawn from the app's own layout code. They will be replaced with real Windows screenshots.
+<p>
+  <img src="../docs/windows/tray.png" width="258" alt="Windows 11 taskbar corner with the single PC Vitals gauge icon next to the clock">
+  &nbsp;&nbsp;
+  <img src="../docs/windows/pill.png" width="138" alt="The floating gauge in pill style: 7% · 11.5G · 46°">
+</p>
+
+> The tray icon and pill above are screenshots from Windows 11. The round gauge and the details panel below are still **mockups** drawn from the app's own layout code.
 
 <p>
   <img src="../docs/windows/gauge.png" width="220" alt="The floating gauge in its three states: green dot (normal), blue dot (warm), red dot (hot)">
 </p>
-<img src="../docs/windows/tray.png" width="420" alt="Windows 11 notification area with the PC Vitals gauge icon and the optional numbers 14 (CPU %) and 18 (GB of memory in use)">
 
 <img src="../docs/windows/panel.png" width="380" alt="The details panel: CPU and memory gauges, a 3-minute history chart, the memory split, memory load, commit and uptime, the top apps, and the optional temperature card switched off">
 
@@ -28,6 +33,7 @@ A tiny CPU and memory gauge for the Windows taskbar. The Windows sibling of [Mac
 - Open at Login, as a normal user
 - No window in the taskbar and nothing in Alt+Tab
 - Reads CPU and memory straight from Windows APIs, with no admin rights needed, and refreshes every 2 seconds
+- Optional temperatures and fan speeds. GPU works as it is; CPU, board and SSD come through the free PawnIO driver and the optional Sensor Helper service, so PC Vitals itself always runs as a normal user
 - Windows 10 and 11, x64 and Arm64
 
 ## Install
@@ -38,6 +44,8 @@ A tiny CPU and memory gauge for the Windows taskbar. The Windows sibling of [Mac
 4. Windows 11 puts new tray icons under the **^** arrow next to the clock at first. To keep PC Vitals visible, see [Keep it on the taskbar](#keep-it-on-the-taskbar).
 
 The floating gauge appears in the top-right corner. Everything else is in the right-click menu.
+
+Want CPU temperatures? See [Optional: temperatures](#optional-temperatures): install PawnIO, then **Temperature (optional) → Install Sensor Helper…** (one UAC prompt, once).
 
 **Smaller download:** `PCVitals-x.y.z-win-x64-small.zip` is about 2 MB instead of 45 MB, but needs Microsoft's [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (`winget install Microsoft.DotNet.DesktopRuntime.10`).
 
