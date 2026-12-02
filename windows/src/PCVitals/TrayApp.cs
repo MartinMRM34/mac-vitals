@@ -115,6 +115,18 @@ public sealed class TrayApp : ApplicationContext
                 label += _store.Temps?.Value(option) is { } c ? $"   {c:0} °C" : "   (not readable)";
             source.DropDownItems.Add(Item(label, () => _store.SetTempSource(option), check: _settings.TempSource == option));
         }
+        source.DropDownItems.Add(new ToolStripSeparator());
+        if (!SensorHelper.Installed)
+            source.DropDownItems.Add(Item("Install Sensor Helper…", () => ChangeHelper(SensorHelper.InstallArg), enabled: !_changingHelper));
+        else
+        {
+            // Offered only when the helper is older than this app (not after going back to an older PC Vitals).
+            if (_store.HelperVersion is { } v && Version.TryParse(v.Split('-')[0], out var helper)
+                && Version.TryParse(SensorHelper.AppVersion.Split('-')[0], out var app) && helper < app)
+                source.DropDownItems.Add(Item($"Update Sensor Helper ({v} → {SensorHelper.AppVersion})…",
+                    () => ChangeHelper(SensorHelper.InstallArg), enabled: !_changingHelper));
+            source.DropDownItems.Add(Item("Remove Sensor Helper…", () => ChangeHelper(SensorHelper.RemoveArg), enabled: !_changingHelper));
+        }
         _menu.Items.Add(source);
 
         if (_settings.TempSource != TempSource.Off && _store.Temps?.Cpu is null)
@@ -122,7 +134,7 @@ public sealed class TrayApp : ApplicationContext
 
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(Item("Open at Login", ToggleLogin, check: Startup.IsEnabled));
-        if (!TemperatureReader.IsElevated)
+        if (!TemperatureReader.IsElevated && !SensorHelper.Installed)
             _menu.Items.Add(Item("Restart as Administrator", RestartElevated));
         _menu.Items.Add(Item("About PC Vitals", ShowAbout));
         _menu.Items.Add(Item("Quit PC Vitals", ExitThread));
@@ -199,9 +211,10 @@ public sealed class TrayApp : ApplicationContext
     private void ShowTemperatureHelp()
     {
         _panel.HidePanel();
-        bool pawn = TemperatureReader.PawnIoInstalled, admin = TemperatureReader.IsElevated;
-        var copy = new TaskDialogButton("Copy install command") { AllowCloseDialog = false };
-        var restart = new TaskDialogButton("Restart as Administrator") { Enabled = !admin };
+        bool pawn = TemperatureReader.PawnIoInstalled, admin = TemperatureReader.IsElevated, helper = SensorHelper.Installed;
+        var copy = new TaskDialogButton("Copy install command") { AllowCloseDialog = false, Enabled = !pawn };
+        var install = new TaskDialogButton("Install Sensor Helper") { Enabled = pawn && !helper, ShowShieldIcon = true };
+        var restart = new TaskDialogButton("Restart as Administrator") { Enabled = !admin && !helper };
         var about = new TaskDialogButton("About PawnIO");
         var page = new TaskDialogPage
         {
@@ -212,22 +225,65 @@ public sealed class TrayApp : ApplicationContext
                 "CPU, motherboard and most SSD sensors sit behind hardware registers that Windows only lets a driver read. " +
                 "PC Vitals uses PawnIO for this: a free, open-source, signed driver that LibreHardwareMonitor and FanControl also use.\n\n" +
                 $"1.  Install PawnIO{(pawn ? " — installed ✓" : $", in Terminal:\n      {PawnIoCommand}")}\n" +
-                $"2.  Restart as Administrator{(admin ? " — running as administrator ✓" : ".")}\n\n" +
-                "Restart as Administrator lasts until you quit, so CPU and board temperatures need it again each session. " +
-                "Open at Login always starts PC Vitals as a normal user, where GPU temperatures still work.\n\n" +
-                "While running as administrator, PC Vitals writes no files: settings you change last until you quit, " +
-                "and links are copied rather than opened.",
+                $"2.  Install the Sensor Helper{(helper ? " — installed ✓" : ".")}\n\n" +
+                "The Sensor Helper is a small Windows service that reads these sensors for PC Vitals, so PC Vitals itself " +
+                "keeps running as a normal user, also at sign-in. Windows asks for permission once, when you install it. " +
+                "It accepts no commands, and you can remove it from the Temperature menu.\n\n" +
+                "Or, without the helper: Restart as Administrator. That lasts until you quit, and while it runs PC Vitals " +
+                "writes no files.",
             Icon = TaskDialogIcon.Information,
-            Buttons = { copy, restart, about, TaskDialogButton.Close },
+            Buttons = { copy, install, restart, about, TaskDialogButton.Close },
         };
         copy.Click += (_, _) =>
         {
             Clipboard.SetText(PawnIoCommand);
-            page.Heading = "Copied. Paste it into Terminal, then restart PC Vitals as administrator.";
+            page.Heading = "Copied. Paste it into Terminal, then install the Sensor Helper.";
         };
         var result = TaskDialog.ShowDialog(page);
-        if (result == restart) RestartElevated();
+        if (result == install) ChangeHelper(SensorHelper.InstallArg);
+        else if (result == restart) RestartElevated();
         else if (result == about) OpenUrl("https://pawnio.eu");
+    }
+
+    /// <summary>Installs, updates or removes the Sensor Helper through an elevated copy of PC Vitals (one UAC prompt).</summary>
+    private bool _changingHelper;   // one elevated install or removal at a time
+
+    private async void ChangeHelper(string arg)
+    {
+        if (_changingHelper) return;
+        bool installing = arg == SensorHelper.InstallArg;
+        if (installing && !TemperatureReader.PawnIoInstalled)
+        {
+            TaskDialog.ShowDialog(new TaskDialogPage
+            {
+                Caption = "PC Vitals",
+                Heading = "Install PawnIO first",
+                Text = $"The Sensor Helper reads CPU and board sensors through the PawnIO driver. In Terminal:\n      {PawnIoCommand}",
+                Icon = TaskDialogIcon.Information,
+            });
+            return;
+        }
+        int code;
+        _changingHelper = true;
+        try { code = await Task.Run(() => SensorHelperInstaller.RunElevated(arg)); }
+        catch (Exception ex) { ErrorLog.Write("Sensor Helper", ex); code = SensorHelperInstaller.Failed; }
+        finally { _changingHelper = false; }
+        if (code == SensorHelperInstaller.Cancelled) return;
+        _store.Refresh();
+        TaskDialog.ShowDialog(new TaskDialogPage
+        {
+            Caption = "PC Vitals",
+            Heading = code == SensorHelperInstaller.Ok
+                ? installing ? "Sensor Helper installed" : "Sensor Helper removed"
+                : installing ? "Couldn't install the Sensor Helper" : "Couldn't remove the Sensor Helper",
+            Text = code == SensorHelperInstaller.Ok
+                ? installing
+                    ? "CPU, board and SSD temperatures now work every time, with PC Vitals running as a normal user. " +
+                      "Choose a sensor under Temperature (optional)."
+                    : "PC Vitals reads temperatures itself again: GPU always, CPU and board after Restart as Administrator."
+                : $"Windows reported error {code}. Try again, or check Services (services.msc) for \"{SensorHelper.DisplayName}\".",
+            Icon = code == SensorHelperInstaller.Ok ? TaskDialogIcon.ShieldSuccessGreenBar : TaskDialogIcon.Warning,
+        });
     }
 
     private void ShowAbout()

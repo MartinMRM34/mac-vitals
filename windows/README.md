@@ -75,7 +75,8 @@ Each release also lists SHA-256 checksums in `SHA256SUMS.txt`. In PowerShell: `G
 | Temperature (optional) | Off (the default), Auto, CPU, GPU, SSD or Board. See below. |
 | Show CPU Temperature… | Shown while temperatures are on but the CPU can't be read; explains how to fix that |
 | Open at Login | Starts PC Vitals as a normal user when you sign in |
-| Restart as Administrator | Only needed for CPU, board and SSD temperatures. Asks for permission (UAC) and lasts until you quit. |
+| Temperature → Install / Update / Remove Sensor Helper… | The optional helper service for CPU, board and SSD temperatures (see below). Asks for permission (UAC) once. |
+| Restart as Administrator | The other way to get CPU, board and SSD temperatures, without the helper. Asks for permission (UAC) and lasts until you quit. Hidden while the helper is installed. |
 
 ## About the readings
 
@@ -92,11 +93,13 @@ PC Vitals is about CPU and memory. Temperatures are an extra you can turn on: ch
 The readings come from [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), which is built in:
 
 - **GPU** temperatures (NVIDIA, AMD and Intel Arc) come from the graphics driver and work as a normal user.
-- **CPU, motherboard and most SSD** sensors sit behind hardware registers that Windows only lets a driver read. PC Vitals uses **PawnIO**, a free, open-source, signed driver that LibreHardwareMonitor and FanControl also use. Install it once, then choose **Restart as Administrator** from the menu:
+- **CPU, motherboard and most SSD** sensors sit behind hardware registers that Windows only lets a driver read. PC Vitals uses **PawnIO**, a free, open-source, signed driver that LibreHardwareMonitor and FanControl also use. Install it once:
 
   ```powershell
   winget install namazso.PawnIO
   ```
+
+  Then choose **Temperature (optional) → Install Sensor Helper…** (recommended), or **Restart as Administrator** each session.
 
 - The dot turns blue at the first number and red at the second:
 
@@ -108,15 +111,21 @@ The readings come from [LibreHardwareMonitor](https://github.com/LibreHardwareMo
   | Board | 55 °C | 70 °C |
 
 - When temperatures are **Off**, PC Vitals doesn't read any sensors.
-- **Each session.** Open at Login always starts PC Vitals as a normal user, where GPU temperatures work. CPU and board temperatures need **Restart as Administrator** each session; PC Vitals never starts itself as administrator without asking, because a program that starts elevated without a UAC prompt can be hijacked through per-user settings that any program can change.
+- **The Sensor Helper** is a small Windows service, so PC Vitals itself always runs as a normal user, also at sign-in, and still shows CPU, board and SSD temperatures. It's the same PC Vitals exe, copied to `%ProgramFiles%\PC Vitals\Sensor Helper` (where only administrators can change it) and run by Windows as the service **PC Vitals Sensor Helper** (`PCVitalsSensors`, LocalSystem, starts with Windows).
+  - It accepts no commands. On each request it sends one reading through a pipe that normal programs can only read, and PC Vitals checks that the pipe really belongs to a service owned by SYSTEM before trusting it.
+  - It only reads sensors while PC Vitals asks (every 2 seconds), and closes them after a minute without requests. It writes no files.
+  - After updating PC Vitals, the menu offers **Update Sensor Helper** so the service runs the new version.
+  - **Remove Sensor Helper…** stops and deletes the service and its folder. Deleting the PC Vitals exe alone leaves the service in place; to remove it by hand, in an administrator Terminal: `sc.exe stop PCVitalsSensors`, `sc.exe delete PCVitalsSensors`, then delete `%ProgramFiles%\PC Vitals`.
+- **Without the helper**, CPU and board temperatures need **Restart as Administrator** each session. Open at Login always starts PC Vitals as a normal user; PC Vitals never starts itself as administrator without asking, because a program that starts elevated without a UAC prompt can be hijacked through per-user settings that any program can change.
 - **While running as administrator** PC Vitals writes nothing to disk: settings you change last until you quit, and nothing goes to the error log. Links (Website, About PawnIO) are copied to the clipboard instead of opening your browser as administrator.
 - **Upgrading from 0.1.0?** Version 0.1.0 could create a scheduled task that started PC Vitals as administrator at sign-in. Turn **Open at Login** off and PC Vitals offers to remove that task (Windows asks for permission once).
 
 ## Security
 
-- No network access. No admin rights unless you choose Restart as Administrator, and never at sign-in.
+- No network access. The app itself never runs as administrator unless you choose Restart as Administrator, and never at sign-in.
 - As administrator it writes no files and opens no browser windows (links are copied instead).
-- The only program it runs is `schtasks.exe`, from System32, to find and remove the old 0.1.0 logon task.
+- The optional Sensor Helper runs as a LocalSystem service (see above). It accepts no input, and loads DLLs only from System32 and its own folder.
+- The only programs it runs are `schtasks.exe` (to find and remove the old 0.1.0 logon task) and, when you install or remove the helper, `sc.exe`, both from System32.
 - Not code-signed (no paid certificate), which is why SmartScreen asks once. Releases are verifiable with the attestation above.
 - Settings and an error log (if anything goes wrong) live in `%APPDATA%\PC Vitals`.
 

@@ -43,6 +43,8 @@
          PawnIO driver and admin rights; GPU sensors work without either. -->
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.15" />
+    <!-- ServiceBase, for the optional Sensor Helper service (SensorHelper.cs). Microsoft, MIT. -->
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
     <!-- LibreHardwareMonitorLib pulls in Mono.Posix for Linux. Keep its managed assembly (referenced, never
          called on Windows) but don't ship or extract the native MonoPosixHelper.dll. -->
     <PackageReference Include="Mono.Posix.NETStandard" Version="1.0.0" ExcludeAssets="native" />

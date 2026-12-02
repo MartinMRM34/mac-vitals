@@ -29,6 +29,7 @@ public sealed class VitalsStore : IDisposable
     private readonly SynchronizationContext _ui;
     private bool _wantsProcesses;
     private int _sampling, _readingTemps;
+    private int _helperAnswers, _localGpuMisses;   // temperature thread only
     private volatile bool _disposed;
 
     public VitalsStore(Settings settings)
@@ -65,7 +66,13 @@ public sealed class VitalsStore : IDisposable
     public string? TemperatureLabel => Temperature is { } t ? $"{t:0} °C" : null;
 
     /// <summary>The sensors failed to open or read; the reader is backing off before trying again.</summary>
-    public bool SensorsUnavailable => _temperature.Unavailable;
+    public bool SensorsUnavailable => !UsingHelper && _temperature.Unavailable;
+
+    /// <summary>Temperatures come from the Sensor Helper service (see <see cref="SensorHelper"/>).</summary>
+    public bool UsingHelper { get; private set; }
+
+    /// <summary>The helper's version, when it answered; it may be older than this app after an update.</summary>
+    public string? HelperVersion { get; private set; }
 
     /// <summary>The centre dot: the worse of temperature and memory load.</summary>
     public Level Level
@@ -118,8 +125,33 @@ public sealed class VitalsStore : IDisposable
             {
                 try
                 {
-                    var reading = _temperature.Read();
-                    Post(() => { if (Settings.TempSource != TempSource.Off) Temps = reading; });
+                    // The helper, when installed and answering; otherwise read the sensors here (GPU always works,
+                    // CPU, board and SSD only as administrator). Only one of the two keeps the sensors open.
+                    // A helper reply without GPU (its sensors backing off, or a GPU driver that answers only in the
+                    // user's session) is topped up from a local read, which always sees the GPU.
+                    var reply = SensorHelperClient.Query();
+                    TempReading? reading = reply?.Reading;
+                    if (reading is null || (reading.Gpu is null && _localGpuMisses < 3))
+                    {
+                        var local = _temperature.Read();
+                        if (reading is null) reading = local;
+                        else
+                        {
+                            reading = reading with { Gpu = local?.Gpu, GpuName = local?.GpuName };
+                            _localGpuMisses = local?.Gpu is null ? _localGpuMisses + 1 : 0;   // no GPU sensor here either
+                        }
+                        _helperAnswers = 0;
+                    }
+                    else if (++_helperAnswers == 3)
+                    {
+                        _temperature.Close();   // the helper has answered fully a few times in a row: stop reading here
+                    }
+                    Post(() =>
+                    {
+                        UsingHelper = reply is not null;
+                        HelperVersion = reply?.AppVersion;
+                        if (Settings.TempSource != TempSource.Off) Temps = reading;
+                    });
                 }
                 catch (Exception ex) { ErrorLog.Write("Temperature update failed", ex); }
                 finally { Volatile.Write(ref _readingTemps, 0); }

@@ -78,6 +78,21 @@ Then: right-click the zip → **Extract All…** → into `%LOCALAPPDATA%\PC Vit
 - [ ] **About PC Vitals** says it is running as administrator. **Website** does not open a browser: a notification says the link was copied, and pasting into the browser gives the repo URL. Same for **About PawnIO** in the help dialog.
 - [ ] Without PawnIO, or if the sensors fail to open: the card says **Sensors unavailable. Trying again later.** instead of "Reading sensors…" forever, and `error.log` (as a normal user) has at most one "Temperature read failed" entry.
 
+## 5b. Sensor Helper (CPU temperatures as a normal user)
+
+Run PC Vitals as a normal user (not Restart as Administrator) for all of these.
+
+- [ ] Without PawnIO: **Temperature → Install Sensor Helper…** says to install PawnIO first and asks nothing else.
+- [ ] With PawnIO: **Install Sensor Helper…** → one UAC prompt → "Sensor Helper installed". `services.msc` shows **PC Vitals Sensor Helper**, Running, Automatic, Local System. `%ProgramFiles%\PC Vitals\Sensor Helper` holds the exe.
+- [ ] Within a few seconds, **CPU**, **SSD** and **Board** show values, and GPU still does. **Restart as Administrator** is gone from the menu.
+- [ ] Cancelling the UAC prompt changes nothing and shows no dialog.
+- [ ] Reboot, sign in (Open at Login on): CPU temperature shows without any prompt.
+- [ ] Stop the service in `services.msc`: within a few seconds PC Vitals falls back to GPU only, with no error dialog. Start it again: CPU comes back.
+- [ ] With a newer PC Vitals build: the menu shows **Update Sensor Helper (old → new)…**, and after it the item is gone. An older build doesn't offer it.
+- [ ] **Remove Sensor Helper…** → UAC → "removed". The service and `%ProgramFiles%\PC Vitals` are gone; the menu offers Install again.
+- [ ] A program that creates a pipe named `PCVitals.Sensors` while the service is stopped (e.g. a PowerShell `NamedPipeServerStream` as a normal user) is ignored: no made-up readings.
+- [ ] Two users signed in at once, both running PC Vitals: both get CPU temperatures.
+
 ## 6. Floating gauge
 
 - [ ] Three rings look like the Mac version: indigo CPU outside, teal memory inside, green dot.

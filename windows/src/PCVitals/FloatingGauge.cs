@@ -138,11 +138,22 @@ public sealed class FloatingGauge : Form
         return _pillFont;
     }
 
+    private bool _placing;
+    private string? _measuredShape;
+    private float _measuredScale, _measuredWidth;
+
+    /// <summary>Measured with the same text rendering as <see cref="DrawPill"/>, and only when the text's shape or the
+    /// scale changes (this runs on every animation frame).</summary>
     private float TextWidth(string text)
     {
+        if (text == _measuredShape && _scale == _measuredScale) return _measuredWidth;
         using var bmp = new Bitmap(1, 1);
         using var g = Graphics.FromImage(bmp);
-        return g.MeasureString(text, PillFontAt(_scale), PointF.Empty, StringFormat.GenericTypographic).Width;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        _measuredWidth = g.MeasureString(text, PillFontAt(_scale), PointF.Empty, StringFormat.GenericTypographic).Width;
+        _measuredShape = text;
+        _measuredScale = _scale;
+        return _measuredWidth;
     }
 
     private void OnUpdated()
@@ -184,9 +195,12 @@ public sealed class FloatingGauge : Form
     private void Render()
     {
         if (!IsHandleCreated || Width <= 0) return;
-        if (WindowSize() != Size)
+        if (!_placing && WindowSize() != Size)
         {
-            Place();   // the pill's text got a digit longer or shorter, or the style changed; Place renders again
+            // The pill's text got a digit longer or shorter, or the style changed. Place renders again, once: if
+            // Windows won't give the window that exact size, draw into the size it has rather than loop.
+            _placing = true;
+            try { Place(); } finally { _placing = false; }
             return;
         }
         using var bmp = new Bitmap(Width, Height, PixelFormat.Format32bppArgb);

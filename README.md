@@ -30,7 +30,7 @@ Vitals is free, so it isn't signed with a paid Apple or Microsoft certificate, a
 - **A floating gauge:** the outer ring is CPU, the inner ring is memory, and the centre dot turns blue, then red, when your computer is under strain. Clicks pass through it, and it fades when your pointer comes near. On Windows it can also be a pill with the numbers, like the Mac menu bar.
 - **A details view:** a 3-minute history, a memory breakdown (like Activity Monitor's or Task Manager's), memory pressure, and your busiest apps by CPU or memory.
 - **Light on your computer:** it reads system counters every 2 seconds and barely registers in its own CPU list.
-- **Temperature, if you want it:** an optional extra. On a Mac you can pick chip, body, SSD or GPU. On Windows it's off by default.
+- **Temperature, if you want it:** an optional extra. On a Mac you can pick chip, body, SSD or GPU. On Windows it's off by default, and an optional Sensor Helper service lets PC Vitals show CPU temperatures without running as administrator.
 
 Details for each app:
 - **[Mac Vitals](mac/README.md):** menu bar app, Swift and SwiftUI
