@@ -22,11 +22,11 @@ Free and open source (MIT). No account, no network access, no tracking.
 
 Vitals is free, so it isn't signed with a paid Apple or Microsoft certificate, and your computer asks once the first time you open it:
 - **Mac:** open **System Settings → Privacy & Security** and click **Open Anyway**. Homebrew installs skip this step.
-- **Windows:** when SmartScreen appears, click **More info → Run anyway**. Windows 11 then puts PC Vitals under the **^** arrow next to the clock, because new tray icons always start hidden there. Drag its icons from **^** onto the taskbar, or turn them on under **Settings → Personalization → Taskbar → Other system tray icons**. Windows remembers this. [More on the taskbar icons](windows/README.md#keep-it-on-the-taskbar).
+- **Windows:** when SmartScreen appears, click **More info → Run anyway**. Windows 11 then puts PC Vitals under the **^** arrow next to the clock, because new tray icons always start hidden there. PC Vitals has one tray icon: drag it from **^** onto the taskbar, or turn on **PC Vitals** under **Settings → Personalization → Taskbar → Other system tray icons**. Windows remembers this. [More on the taskbar icon](windows/README.md#keep-it-on-the-taskbar).
 
 ## What you get
 
-- **CPU and memory, always visible:** a live gauge in the menu bar or taskbar, with optional numbers (`18% · 38.6G`).
+- **CPU and memory, always visible:** a live gauge in the menu bar or taskbar, with optional numbers (`18% · 38.6G`). On Windows it's a single tray icon that shows either the gauge or the numbers.
 - **A floating gauge:** the outer ring is CPU, the inner ring is memory, and the centre dot turns blue, then red, when your computer is under strain. Clicks pass through it, and it fades when your pointer comes near.
 - **A details view:** a 3-minute history, a memory breakdown (like Activity Monitor's or Task Manager's), memory pressure, and your busiest apps by CPU or memory.
 - **Light on your computer:** it reads system counters every 2 seconds and barely registers in its own CPU list.

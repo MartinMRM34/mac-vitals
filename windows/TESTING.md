@@ -31,9 +31,10 @@ Then: right-click the zip → **Extract All…** → into `%LOCALAPPDATA%\PC Vit
 - [ ] Hover: tooltip reads `PC Vitals` / `CPU 12% · RAM 17.6 of 31.8 GB`, with no temperature (temperatures are off by default).
 - [ ] Switch Windows to **light** mode (Settings → Personalization → Colors → Light). The icon turns black on the light taskbar within a few seconds. Switch back.
 - [ ] Right-click menu opens, looks dark (in dark mode), and every item does what its name says.
-- [ ] **Show Numbers in Taskbar** → CPU % and Memory each add an icon with a number and a coloured bar (indigo, teal). Temperature is greyed out while temperatures are off. Each must also be allowed in "Other system tray icons" — note if Windows hides them.
-- [ ] Numbers stay readable: CPU at 100 % shows `99`, memory under 10 GB shows one decimal.
-- [ ] **Quit PC Vitals** removes all icons immediately (no ghost icon left until you hover).
+- [ ] **Numbers in Taskbar Icon** → CPU %: the same tray icon (no new one, nothing new to pin) turns into one big number with an indigo bar under it. Add Memory: two rows, each with a coloured mark on the left (indigo, teal). Temperature is greyed out while temperatures are off; with it on, three rows. Turn them all off: the rings come back.
+- [ ] Numbers stay readable and crisp at your scaling, in light and dark mode: CPU at 100 % shows `99`, memory under 10 GB shows one decimal. The tooltip still lists every reading.
+- [ ] If you had pinned the icon to the taskbar with an older version, it is still pinned after updating.
+- [ ] **Quit PC Vitals** removes the icon immediately (no ghost icon left until you hover).
 
 ## 3. Details panel
 

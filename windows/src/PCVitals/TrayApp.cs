@@ -4,7 +4,7 @@ using System.Reflection;
 namespace PCVitals;
 
 /// <summary>
-/// The notification-area side of PC Vitals: the gauge icon, the optional number icons, the right-click menu,
+/// The notification-area side of PC Vitals: the one tray icon (gauge or numbers), the right-click menu,
 /// and ownership of the details panel and floating gauge.
 /// </summary>
 public sealed class TrayApp : ApplicationContext
@@ -14,8 +14,9 @@ public sealed class TrayApp : ApplicationContext
 
     private readonly Settings _settings = Settings.Load();
     private readonly VitalsStore _store;
+    // The only tray icon, so Windows 11 asks the user to pin just one. It must stay the first NotifyIcon created:
+    // Windows remembers "show on taskbar" by the app's path and the icon's id, and ids count up from the first.
     private readonly NotifyIcon _gauge;
-    private readonly NotifyIcon _cpuNumber, _memoryNumber, _tempNumber;
     private readonly ContextMenuStrip _menu = new();
     private readonly DetailsPanel _panel;
     private readonly FloatingGauge _floating;
@@ -31,9 +32,6 @@ public sealed class TrayApp : ApplicationContext
         _menu.Opening += (_, e) => { BuildMenu(); e.Cancel = false; };
 
         _gauge = MakeIcon("PC Vitals");
-        _cpuNumber = MakeIcon("CPU");
-        _memoryNumber = MakeIcon("Memory");
-        _tempNumber = MakeIcon("Temperature");
         _gauge.Visible = true;
 
         _store.Updated += Update;
@@ -61,34 +59,32 @@ public sealed class TrayApp : ApplicationContext
         Update();
     }
 
-    // ---------- live icons ----------
+    // ---------- live icon ----------
 
     private void Update()
     {
         var s = _store.Snapshot;
-        SetIcon(_gauge, TrayIcons.Gauge(s.CpuTotal / 100, s.MemUsedFraction, _store.Level, _lightTaskbar));
+        var numbers = new List<TrayIcons.Reading>(3);
+        if (_settings.NumberCpu)
+            numbers.Add(new($"{Math.Min(99, Math.Round(s.CpuTotal)):0}", Palette.Cpu));
+        if (_settings.NumberMemory)
+        {
+            double gb = s.MemInUse / 1073741824.0;
+            numbers.Add(new(gb < 9.95 ? $"{gb:0.0}" : $"{gb:0}", Palette.Memory));
+        }
+        if (_settings.NumberTemperature && _settings.TempSource != TempSource.Off)
+        {
+            var temp = _store.Temperature;
+            numbers.Add(new(temp is { } c ? $"{c:0}" : "–",
+                temp is { } v ? Palette.For(TempSourceInfo.LevelFor(_store.ActiveSource, v)) : Palette.Standby));
+        }
+
+        SetIcon(_gauge, numbers.Count == 0
+            ? TrayIcons.Gauge(s.CpuTotal / 100, s.MemUsedFraction, _store.Level, _lightTaskbar)
+            : TrayIcons.Numbers(numbers, _lightTaskbar));
+        // The tooltip always has every reading, whatever the icon shows.
         _gauge.Text = Truncate($"PC Vitals\nCPU {s.CpuTotal:0}%  ·  RAM {Format.Gigabytes(s.MemInUse)} of {Format.Gigabytes(s.MemTotal)} GB"
             + (_store.TemperatureLabel is { } t ? $"  ·  {_store.ActiveSource.Title()} {t}" : ""));
-
-        UpdateNumber(_cpuNumber, _settings.NumberCpu, $"{Math.Min(99, Math.Round(s.CpuTotal)):0}", Palette.Cpu, $"CPU {s.CpuTotal:0}%");
-        double gb = s.MemInUse / 1073741824.0;
-        UpdateNumber(_memoryNumber, _settings.NumberMemory, gb < 9.95 ? $"{gb:0.0}" : $"{gb:0}", Palette.Memory,
-            $"Memory {Format.Bytes(s.MemInUse)} of {Format.Bytes(s.MemTotal)} in use");
-        var temp = _store.Temperature;
-        UpdateNumber(_tempNumber, _settings.NumberTemperature && _settings.TempSource != TempSource.Off,
-            temp is { } c ? $"{c:0}" : "–",
-            temp is { } v ? Palette.For(TempSourceInfo.LevelFor(_store.ActiveSource, v)) : Palette.Standby,
-            temp is { } d ? $"{_store.ActiveSource.Title()} {d:0} °C" : "Temperature not readable yet. Right-click for options.");
-    }
-
-    private void UpdateNumber(NotifyIcon icon, bool on, string text, Color accent, string tip)
-    {
-        if (on)
-        {
-            SetIcon(icon, TrayIcons.Number(text, accent, _lightTaskbar));
-            icon.Text = Truncate(tip);
-        }
-        if (icon.Visible != on) icon.Visible = on;
     }
 
     private static void SetIcon(NotifyIcon target, Icon icon)
@@ -123,7 +119,7 @@ public sealed class TrayApp : ApplicationContext
             position.DropDownItems.Add(Item(corner.Title(), () => _floating.Corner = corner, check: _floating.Corner == corner));
         _menu.Items.Add(position);
 
-        var numbers = new ToolStripMenuItem("Show Numbers in Taskbar");
+        var numbers = new ToolStripMenuItem("Numbers in Taskbar Icon");
         numbers.DropDownItems.Add(Item("CPU %", () => Toggle(() => _settings.NumberCpu = !_settings.NumberCpu), check: _settings.NumberCpu));
         numbers.DropDownItems.Add(Item("Memory in use (GB)", () => Toggle(() => _settings.NumberMemory = !_settings.NumberMemory), check: _settings.NumberMemory));
         numbers.DropDownItems.Add(Item("Temperature (°C)", () => Toggle(() => _settings.NumberTemperature = !_settings.NumberTemperature),
@@ -313,12 +309,9 @@ public sealed class TrayApp : ApplicationContext
     protected override void ExitThreadCore()
     {
         Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnThemeChanged;
-        foreach (var icon in new[] { _gauge, _cpuNumber, _memoryNumber, _tempNumber })
-        {
-            icon.Visible = false;   // otherwise Windows leaves a ghost icon until the pointer passes over it
-            icon.Icon?.Dispose();
-            icon.Dispose();
-        }
+        _gauge.Visible = false;   // otherwise Windows leaves a ghost icon until the pointer passes over it
+        _gauge.Icon?.Dispose();
+        _gauge.Dispose();
         _floating.Dispose();
         _panel.Dispose();
         _store.Dispose();
