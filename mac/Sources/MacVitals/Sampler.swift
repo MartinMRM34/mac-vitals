@@ -65,10 +65,19 @@ enum Level: Int, Comparable {
 }
 
 /// Reads CPU, memory, swap, pressure, thermal state and processes straight from the kernel. No shell commands, no admin rights.
-final class Sampler {
-    private var lastTicks: (user: UInt64, system: UInt64, idle: UInt64, nice: UInt64)?
+/// Only ever used on VitalsStore's serial sampling queue, hence @unchecked Sendable.
+final class Sampler: @unchecked Sendable {
+    /// Per-core (user, system, idle, nice) tick counters from the previous sample.
+    private var lastTicks: [(user: UInt32, system: UInt32, idle: UInt32, nice: UInt32)] = []
+    private var lastCPUSample: UInt64 = 0
+    private var lastCPU = (user: 0.0, system: 0.0)
     private var lastProcTimes: [pid_t: Double] = [:]
     private var lastProcSample: UInt64 = 0
+    private var lastProcRows: [ProcessRow] = []
+    /// Deltas over less than this are too noisy to show (an extra refresh right after a timed one).
+    private static let minimumInterval = 1.0e9      // ns
+    /// Deltas over more than this are stale (the details window was closed for a while).
+    private static let maximumProcessInterval = 5.0e9
     private let ticksToNanos: Double
     private let pageSize = UInt64(vm_kernel_page_size)
     private let sensorReader = SensorReader()
@@ -118,26 +127,39 @@ final class Sampler {
             vm_deallocate(mach_task_self_, vm_address_t(UInt(bitPattern: info)),
                           vm_size_t(Int(infoCount) * MemoryLayout<integer_t>.stride))
         }
-        var user: UInt64 = 0, system: UInt64 = 0, idle: UInt64 = 0, nice: UInt64 = 0
+        let now = mach_absolute_time()
+        if lastCPUSample != 0, Double(now - lastCPUSample) * ticksToNanos < Self.minimumInterval {
+            s.cpuUser = lastCPU.user           // too soon after the last sample: keep its reading
+            s.cpuSystem = lastCPU.system
+            return
+        }
         let stride = Int(CPU_STATE_MAX)
+        var current: [(user: UInt32, system: UInt32, idle: UInt32, nice: UInt32)] = []
+        current.reserveCapacity(Int(cpuCount))
         for cpu in 0..<Int(cpuCount) {
             let base = cpu * stride
-            user += UInt64(UInt32(bitPattern: info[base + Int(CPU_STATE_USER)]))
-            system += UInt64(UInt32(bitPattern: info[base + Int(CPU_STATE_SYSTEM)]))
-            idle += UInt64(UInt32(bitPattern: info[base + Int(CPU_STATE_IDLE)]))
-            nice += UInt64(UInt32(bitPattern: info[base + Int(CPU_STATE_NICE)]))
+            current.append((UInt32(bitPattern: info[base + Int(CPU_STATE_USER)]),
+                            UInt32(bitPattern: info[base + Int(CPU_STATE_SYSTEM)]),
+                            UInt32(bitPattern: info[base + Int(CPU_STATE_IDLE)]),
+                            UInt32(bitPattern: info[base + Int(CPU_STATE_NICE)])))
         }
-        if let last = lastTicks, user >= last.user, system >= last.system, idle >= last.idle, nice >= last.nice {
-            let du = Double(user - last.user + nice - last.nice)
-            let ds = Double(system - last.system)
-            let di = Double(idle - last.idle)
+        if lastTicks.count == current.count {
+            // Diff each core on its own; &- handles a 32-bit counter wrapping between samples.
+            var du = 0.0, ds = 0.0, di = 0.0
+            for (old, new) in zip(lastTicks, current) {
+                du += Double(new.user &- old.user) + Double(new.nice &- old.nice)
+                ds += Double(new.system &- old.system)
+                di += Double(new.idle &- old.idle)
+            }
             let total = du + ds + di
             if total > 0 {
                 s.cpuUser = du / total * 100
                 s.cpuSystem = ds / total * 100
             }
         }
-        lastTicks = (user, system, idle, nice)
+        lastTicks = current
+        lastCPUSample = now
+        lastCPU = (s.cpuUser, s.cpuSystem)
     }
 
     // MARK: Memory — the same categories Activity Monitor uses
@@ -181,7 +203,9 @@ final class Sampler {
         guard estimate > 0 else { return [] }
         var pids = [pid_t](repeating: 0, count: Int(estimate) + 64)
         let found = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size)))
-        let elapsed = lastProcSample == 0 ? 0 : Double(now - lastProcSample) * ticksToNanos
+        var elapsed = lastProcSample == 0 ? 0 : Double(now - lastProcSample) * ticksToNanos
+        if elapsed > 0 && elapsed < Self.minimumInterval { return lastProcRows }   // too soon: keep the last list
+        if elapsed > Self.maximumProcessInterval { elapsed = 0 }                     // stale: start a fresh delta
 
         var times: [pid_t: Double] = [:]
         var merged: [String: (cpu: Double, memory: UInt64, count: Int)] = [:]
@@ -215,7 +239,8 @@ final class Sampler {
         }
         lastProcTimes = times
         lastProcSample = now
-        return merged.map { ProcessRow(name: $0.key, cpu: $0.value.cpu, memory: $0.value.memory, count: $0.value.count) }
+        lastProcRows = merged.map { ProcessRow(name: $0.key, cpu: $0.value.cpu, memory: $0.value.memory, count: $0.value.count) }
+        return lastProcRows
     }
 
     // MARK: Machine description for the details header

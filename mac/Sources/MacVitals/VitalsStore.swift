@@ -20,12 +20,18 @@ final class VitalsStore: ObservableObject {
     /// The temperature the person chose to watch in the menu bar and the centre dot.
     @Published var tempSource: TempSource =
         TempSource(rawValue: UserDefaults.standard.string(forKey: "tempSource") ?? "") ?? .body {
-        didSet { UserDefaults.standard.set(tempSource.rawValue, forKey: "tempSource"); onUpdate?(snapshot) }
+        didSet { UserDefaults.standard.set(tempSource.rawValue, forKey: "tempSource"); updateMacmon(); onUpdate?(snapshot) }
     }
     @Published private(set) var temperatureAvailable = TemperatureReader.isAvailable
     private let temperature = TemperatureReader()
     /// Processes are only read while the details window is open.
-    var wantsProcesses = false { didSet { if wantsProcesses && !oldValue { refresh() } } }
+    var wantsProcesses = false {
+        didSet {
+            guard wantsProcesses != oldValue else { return }
+            updateMacmon()
+            if wantsProcesses { refresh() }
+        }
+    }
 
     var onUpdate: ((Snapshot) -> Void)?
 
@@ -43,22 +49,33 @@ final class VitalsStore: ObservableObject {
                 self?.fans = reading.fans
             }
         }
-        startTemperature()
+        updateMacmon()
         // Prime the CPU counters so the first visible reading is a real delta.
         queue.async { [sampler] in _ = sampler.sample(includeProcesses: false) }
         queue.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             Task { @MainActor in self?.refresh() }
         }
-        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
-        timer?.tolerance = 0.3
+        timer.tolerance = 0.3
+        RunLoop.main.add(timer, forMode: .common)     // keeps updating while a menu or alert is open
+        self.timer = timer
     }
 
-    /// Starts the macmon reader if it is (now) installed. Safe to call again, e.g. each time the menu opens.
-    func startTemperature() {
+    /// Runs macmon only while something shows its readings: GPU is the chosen sensor, or the details
+    /// window is open. Safe to call again, e.g. each time the menu opens (picks up a new install).
+    func updateMacmon() {
         temperatureAvailable = TemperatureReader.isAvailable
-        if temperatureAvailable { temperature.start() }
+        let needed = temperatureAvailable && (tempSource == .gpu || wantsProcesses)
+        if needed {
+            temperature.start()
+        } else if temperature.isRunning {
+            temperature.stop()
+            macmonCPUTemp = nil
+            gpuTemp = nil
+            fans = []
+        }
     }
 
     func stopTemperature() { temperature.stop() }
@@ -89,9 +106,9 @@ final class VitalsStore: ObservableObject {
 
     func refresh() {
         let includeProcesses = wantsProcesses
-        queue.async { [sampler] in
+        queue.async { [sampler, weak self] in
             let snapshot = sampler.sample(includeProcesses: includeProcesses)
-            Task { @MainActor [weak self] in self?.apply(snapshot) }
+            Task { @MainActor in self?.apply(snapshot) }
         }
     }
 

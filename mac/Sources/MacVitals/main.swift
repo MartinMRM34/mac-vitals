@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let store = VitalsStore()
     private var overlay: OverlayController!
     private var statusMenu: StatusMenuController!
@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.title = "Mac Vitals"
             window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false
+            window.delegate = self
             window.contentView = NSHostingView(rootView: DetailsView().environmentObject(store))
             if let visible = NSScreen.main?.visibleFrame, visible.height < 1000 {
                 window.setContentSize(NSSize(width: 440, height: visible.height - 40))
@@ -38,6 +39,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         detailsWindow?.makeKeyAndOrderFront(nil)
+        store.wantsProcesses = true
+    }
+
+    /// The window is kept (not released) when closed, so SwiftUI's onDisappear can't be relied on:
+    /// stop the per-app sampling and macmon here.
+    func windowWillClose(_ notification: Notification) {
+        store.wantsProcesses = false
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

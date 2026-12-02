@@ -44,7 +44,7 @@ struct OrbView: View {
 final class OverlayController {
     static let panelSize: CGFloat = 84
     private let panel: NSPanel
-    private var hoverTimer: Timer?
+    private var mouseMonitors: [Any] = []
     private var faded = false
 
     var corner: Corner {
@@ -84,7 +84,7 @@ final class OverlayController {
     func hide() {
         panel.orderOut(nil)
         UserDefaults.standard.set(true, forKey: "overlayHidden")
-        hoverTimer?.invalidate()
+        stopHoverWatch()
     }
 
     /// Pins the panel to the chosen corner of the main screen's usable area (clear of the menu bar and Dock).
@@ -98,12 +98,24 @@ final class OverlayController {
         panel.setFrameOrigin(NSPoint(x: x, y: y))
     }
 
-    /// The panel ignores the mouse, so watch the pointer and fade the orb when it passes over.
+    /// The panel ignores the mouse, so watch pointer movement and fade the orb when it passes over.
+    /// Mouse-move monitors need no permission and, unlike a polling timer, cost nothing while the mouse is still.
     private func startHoverWatch() {
-        hoverTimer?.invalidate()
-        hoverTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+        stopHoverWatch()
+        let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in
             Task { @MainActor in self?.checkHover() }
-        }
+        }) { mouseMonitors.append(global) }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: events, handler: { [weak self] event in
+            Task { @MainActor in self?.checkHover() }
+            return event
+        }) { mouseMonitors.append(local) }
+        checkHover()
+    }
+
+    private func stopHoverWatch() {
+        mouseMonitors.forEach(NSEvent.removeMonitor)
+        mouseMonitors.removeAll()
     }
 
     private func checkHover() {

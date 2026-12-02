@@ -64,7 +64,9 @@ struct DetailsView: View {
 
                 card("Temperatures") {
                     VStack(spacing: 2) {
-                        ForEach(TempSource.allCases, id: \.self) { source in sensorRow(source) }
+                        ForEach(TempSource.allCases.filter { !$0.needsMacmon || TemperatureReader.isSupported }, id: \.self) { source in
+                            sensorRow(source)
+                        }
                         if !store.fans.isEmpty {
                             HStack {
                                 Text("Fans").foregroundStyle(.secondary)
@@ -75,9 +77,9 @@ struct DetailsView: View {
                             .font(.system(size: 13)).padding(.horizontal, 8).padding(.vertical, 5)
                         }
                     }
-                    Text(store.temperatureAvailable
+                    Text(store.temperatureAvailable || !TemperatureReader.isSupported
                          ? "Click a sensor to show it in the menu bar and the gauge's centre dot."
-                         : "Click a sensor to show it in the menu bar. GPU and fans need macmon (brew install macmon).")
+                         : "Click a sensor to show it in the menu bar and the gauge's centre dot. GPU and fans need macmon (brew install macmon).")
                         .font(.system(size: 11)).foregroundStyle(.tertiary)
                 }
 
@@ -88,7 +90,7 @@ struct DetailsView: View {
                     }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 160)
                     processList(s.processes)
-                    Text("Your own apps. System processes need admin rights to read.")
+                    Text("Your own apps. CPU is % of one core, so a busy app can pass 100%. System processes need admin rights to read.")
                         .font(.system(size: 11)).foregroundStyle(.tertiary)
                 }
             }
@@ -96,8 +98,6 @@ struct DetailsView: View {
         }
         .defaultScrollAnchor(.top)
         .frame(minWidth: 400, minHeight: 560)
-        .onAppear { store.wantsProcesses = true }
-        .onDisappear { store.wantsProcesses = false }
     }
 
     private func gauge(title: String, fraction: Double, color: Color, value: String, detail: String) -> some View {

@@ -46,7 +46,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        store.startTemperature()   // picks up macmon if it was installed since launch
+        store.updateMacmon()   // picks up macmon if it was installed since launch
         let s = store.snapshot
         summary.attributedTitle = NSAttributedString(
             string: String(format: "CPU %.0f%%  ·  RAM %@ of %@  ·  %@", s.cpuTotal,
@@ -81,12 +81,13 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         let sensors = NSMenu()
         for source in TempSource.allCases {
             let value = store.temperature(source).map { String(format: "%.0f °C", $0) }
-                ?? (source.needsMacmon && !store.temperatureAvailable ? "needs macmon" : "not available")
+                ?? (source.needsMacmon ? (store.temperatureAvailable ? "—" : "needs macmon") : "not available")
             let entry = NSMenuItem(title: "\(source.title)  —  \(value)", action: #selector(chooseSensor(_:)), keyEquivalent: "")
             entry.target = self
             entry.representedObject = source.rawValue
             entry.state = store.tempSource == source ? .on : .off
-            if store.temperature(source) == nil && !(source.needsMacmon && !store.temperatureAvailable) { entry.isEnabled = false }
+            if source.needsMacmon && !TemperatureReader.isSupported { continue }         // no GPU sensor via macmon on Intel
+            if store.temperature(source) == nil && !source.needsMacmon { entry.isEnabled = false }
             sensors.addItem(entry)
         }
         if !store.fans.isEmpty {
@@ -96,7 +97,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             fans.isEnabled = false
             sensors.addItem(fans)
         }
-        if !store.temperatureAvailable {
+        if !store.temperatureAvailable && TemperatureReader.isSupported {
             sensors.addItem(.separator())
             let more = NSMenuItem(title: "Add GPU and Fan Readings…", action: #selector(explainTemperature), keyEquivalent: "")
             more.target = self

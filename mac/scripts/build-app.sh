@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-$(cat VERSION)}"
+VERSION="${VERSION:-$(tr -d "[:space:]" < ../VERSION)}"   # one version for the Mac and Windows apps
 APP="build/Mac Vitals.app"
 BUNDLE_ID="io.github.martinmrm34.macvitals"
 
@@ -44,7 +44,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 echo "› Signing (ad-hoc, no Apple Developer account)"
-codesign --force --deep --sign - --options runtime "$APP"
+codesign --force --sign - --options runtime "$APP"
 codesign --verify --strict "$APP"
 
 echo "› Packaging"
