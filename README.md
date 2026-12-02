@@ -22,7 +22,7 @@ Free and open source (MIT). No account, no network access, no tracking.
 
 Vitals is free, so it isn't signed with a paid Apple or Microsoft certificate, and your computer asks once the first time you open it:
 - **Mac:** open **System Settings → Privacy & Security** and click **Open Anyway**. Homebrew installs skip this step.
-- **Windows:** when SmartScreen appears, click **More info → Run anyway**. Windows 11 hides new tray icons at first. To keep PC Vitals visible, turn it on under **Settings → Personalization → Taskbar → Other system tray icons**.
+- **Windows:** when SmartScreen appears, click **More info → Run anyway**. Windows 11 then puts PC Vitals under the **^** arrow next to the clock, because new tray icons always start hidden there. Drag its icons from **^** onto the taskbar, or turn them on under **Settings → Personalization → Taskbar → Other system tray icons**. Windows remembers this. [More on the taskbar icons](windows/README.md#keep-it-on-the-taskbar).
 
 ## What you get
 

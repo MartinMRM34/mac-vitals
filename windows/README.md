@@ -35,11 +35,29 @@ A tiny CPU and memory gauge for the Windows taskbar. The Windows sibling of [Mac
 1. Download **PCVitals-x.y.z-win-x64.zip** from the [latest release](https://github.com/MartinMRM34/vitals/releases/latest). (On a Snapdragon / Arm PC, take **win-arm64**.)
 2. Right-click the zip → **Extract All…** and put the folder somewhere permanent, for example `%LOCALAPPDATA%\PC Vitals` or `C:\Program Files\PC Vitals`.
 3. Double-click **PCVitals.exe**. PC Vitals is free and not signed with a paid certificate, so Windows SmartScreen says *"Windows protected your PC"*. Click **More info → Run anyway**. You only do this once.
-4. Windows 11 hides new tray icons at first. Open **Settings → Personalization → Taskbar → Other system tray icons** and turn **PC Vitals** on (or drag its icon out of the `^` overflow onto the taskbar).
+4. Windows 11 puts new tray icons under the **^** arrow next to the clock at first. To keep PC Vitals visible, see [Keep it on the taskbar](#keep-it-on-the-taskbar).
 
 The floating gauge appears in the top-right corner. Everything else is in the right-click menu.
 
 **Smaller download:** `PCVitals-x.y.z-win-x64-small.zip` is about 2 MB instead of 45 MB, but needs Microsoft's [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (`winget install Microsoft.DotNet.DesktopRuntime.10`).
+
+### Keep it on the taskbar
+
+Windows 11 puts every new tray icon in the hidden-icons panel under the **^** arrow next to the clock, and apps aren't allowed to move themselves out of it. So the first time you run PC Vitals, click **^** to find it. Then pick one of these:
+
+- **Drag it out:** drag each PC Vitals icon from the **^** panel onto the taskbar, next to the clock.
+- **Or use Settings:** open **Settings → Personalization → Taskbar → Other system tray icons** and turn on each **PC Vitals** entry.
+
+Windows remembers your choice, also after restarts and PC Vitals updates. If you turn on **Show Numbers in Taskbar**, each number is a separate icon, so move the ones you want too:
+
+| Icon | What it shows |
+|---|---|
+| Ring | The gauge: outer ring CPU, inner ring memory. Left-click it for details. |
+| Number with a purple line | CPU use, in % |
+| Number with a teal line | Memory in use, in GB |
+| Number with a green, blue or red line | Temperature in °C, if you turned temperatures on. The line turns blue when warm and red when hot. |
+
+Hover over any icon for the full reading, for example *"Memory 23.2 GB of 31.7 GB in use"*.
 
 ### Check a download is genuine
 
