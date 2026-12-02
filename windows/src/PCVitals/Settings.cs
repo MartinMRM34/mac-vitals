@@ -38,9 +38,6 @@ public sealed class Settings
     public bool ShowGauge { get; set; } = true;
     public Corner Corner { get; set; } = Corner.TopRight;
     public GaugeStyle GaugeStyle { get; set; } = GaugeStyle.Circles;
-    public bool NumberCpu { get; set; }
-    public bool NumberMemory { get; set; }
-    public bool NumberTemperature { get; set; }
     /// <summary>Temperatures are an optional extra: off until the user turns them on.</summary>
     public TempSource TempSource { get; set; } = TempSource.Off;
     public bool SortByMemory { get; set; }

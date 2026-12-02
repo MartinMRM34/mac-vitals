@@ -64,25 +64,8 @@ public sealed class TrayApp : ApplicationContext
     private void Update()
     {
         var s = _store.Snapshot;
-        var numbers = new List<TrayIcons.Reading>(3);
-        if (_settings.NumberCpu)
-            numbers.Add(new($"{Math.Min(99, Math.Round(s.CpuTotal)):0}", Palette.Cpu));
-        if (_settings.NumberMemory)
-        {
-            double gb = s.MemInUse / 1073741824.0;
-            numbers.Add(new(gb < 9.95 ? $"{gb:0.0}" : $"{gb:0}", Palette.Memory));
-        }
-        if (_settings.NumberTemperature && _settings.TempSource != TempSource.Off)
-        {
-            var temp = _store.Temperature;
-            numbers.Add(new(temp is { } c ? $"{c:0}" : "–",
-                temp is { } v ? Palette.For(TempSourceInfo.LevelFor(_store.ActiveSource, v)) : Palette.Standby));
-        }
-
-        SetIcon(_gauge, numbers.Count == 0
-            ? TrayIcons.Gauge(s.CpuTotal / 100, s.MemUsedFraction, _store.Level, _lightTaskbar)
-            : TrayIcons.Numbers(numbers, _lightTaskbar));
-        // The tooltip always has every reading, whatever the icon shows.
+        // Always the gauge: the numbers live in the floating pill (Gauge Style), where they have room to be read.
+        SetIcon(_gauge, TrayIcons.Gauge(s.CpuTotal / 100, s.MemUsedFraction, _store.Level, _lightTaskbar));
         _gauge.Text = Truncate($"PC Vitals\nCPU {s.CpuTotal:0}%  ·  RAM {Format.Gigabytes(s.MemInUse)} of {Format.Gigabytes(s.MemTotal)} GB"
             + (_store.TemperatureLabel is { } t ? $"  ·  {_store.ActiveSource.Title()} {t}" : ""));
     }
@@ -124,13 +107,6 @@ public sealed class TrayApp : ApplicationContext
             style.DropDownItems.Add(Item(option.Title(), () => _floating.Style = option, check: _floating.Style == option));
         _menu.Items.Add(style);
 
-        var numbers = new ToolStripMenuItem("Numbers in Taskbar Icon");
-        numbers.DropDownItems.Add(Item("CPU %", () => Toggle(() => _settings.NumberCpu = !_settings.NumberCpu), check: _settings.NumberCpu));
-        numbers.DropDownItems.Add(Item("Memory in use (GB)", () => Toggle(() => _settings.NumberMemory = !_settings.NumberMemory), check: _settings.NumberMemory));
-        numbers.DropDownItems.Add(Item("Temperature (°C)", () => Toggle(() => _settings.NumberTemperature = !_settings.NumberTemperature),
-            check: _settings.NumberTemperature, enabled: _settings.TempSource != TempSource.Off));
-        _menu.Items.Add(numbers);
-
         var source = new ToolStripMenuItem("Temperature (optional)");
         foreach (var option in new[] { TempSource.Off, TempSource.Auto, TempSource.Cpu, TempSource.Gpu, TempSource.Ssd, TempSource.Board })
         {
@@ -150,13 +126,6 @@ public sealed class TrayApp : ApplicationContext
             _menu.Items.Add(Item("Restart as Administrator", RestartElevated));
         _menu.Items.Add(Item("About PC Vitals", ShowAbout));
         _menu.Items.Add(Item("Quit PC Vitals", ExitThread));
-    }
-
-    private void Toggle(Action change)
-    {
-        change();
-        _settings.Save();
-        Update();
     }
 
     private static Font? _boldMenuFont;   // one font for the bold menu item, not a new one each time the menu opens

@@ -21,7 +21,7 @@ A tiny CPU and memory gauge for the Windows taskbar. The Windows sibling of [Mac
 ## Features
 
 - Live two-ring gauge in the notification area. Click it for the details panel, right-click for the menu.
-- One tray icon, so there's only one to keep on the taskbar. It can show numbers instead of the rings: CPU %, memory in use (GB) and temperature, each marked in its own colour
+- One tray icon, so there's only one to keep on the taskbar. For numbers, use the floating gauge's pill style.
 - Floating gauge in any screen corner, always on top: the 64 px rings, or a pill like the Mac menu bar item, with a small gauge and the numbers (`13% · 19.1G · GPU 40°`). Clicks pass straight through it, and it fades away when your pointer moves over it.
 - Details panel: CPU and memory gauges, a 3-minute history chart, Task Manager–style memory split (in use, modified, cached, free), memory load, committed memory, uptime, and your busiest apps by CPU or memory
 - Follows Windows' light or dark mode, and stays sharp at any display scaling
@@ -48,15 +48,11 @@ Windows 11 puts every new tray icon in the hidden-icons panel under the **^** ar
 - **Drag it out:** drag the PC Vitals icon from the **^** panel onto the taskbar, next to the clock.
 - **Or use Settings:** open **Settings → Personalization → Taskbar → Other system tray icons** and turn on **PC Vitals**.
 
-PC Vitals has just one tray icon, so you only do this once. Windows remembers your choice, also after restarts and PC Vitals updates, and when you switch the icon between the gauge and numbers.
+PC Vitals has just one tray icon, so you only do this once. Windows remembers your choice, also after restarts and PC Vitals updates.
 
-| The icon shows | When |
-|---|---|
-| Two rings | Normally: outer ring CPU, inner ring memory. A small dot appears in the middle when something runs warm (blue) or hot (red). |
-| One big number with a coloured line under it | One value is on under **Numbers in Taskbar Icon**: purple line for CPU %, teal for memory in use (GB), green, blue or red for temperature (°C) |
-| Two or three small numbers, one per row | Two or three values are on. The coloured mark on the left of each row says which is which: purple CPU %, teal memory (GB), and green, blue or red temperature (°C). |
+The icon is the gauge: outer ring CPU, inner ring memory. A small dot appears in the middle when something runs warm (blue) or hot (red). For the numbers themselves, set **Gauge Style → Pill with Numbers**: the floating gauge then reads like the Mac menu bar, `13% · 19.1G · GPU 40°`.
 
-Left-click the icon for the details panel. Hover over it for every reading, for example *"CPU 14%  ·  RAM 23.2 of 31.7 GB"*.
+Left-click the icon for the details panel, and right-click it for the menu. Hover over it for every reading, for example *"CPU 14%  ·  RAM 23.2 of 31.7 GB"*.
 
 ### Check a download is genuine
 
@@ -76,7 +72,6 @@ Each release also lists SHA-256 checksums in `SHA256SUMS.txt`. In PowerShell: `G
 | Show Floating Gauge | Shows or hides the gauge |
 | Gauge Position | Top right, top left, bottom right or bottom left |
 | Gauge Style | **Circles** (the round gauge) or **Pill with Numbers**: a small gauge followed by CPU %, memory in use (GB) and, once temperatures are on, °C, like the Mac menu bar |
-| Numbers in Taskbar Icon | Shows CPU %, memory in use (GB) and, once temperatures are on, °C inside the tray icon instead of the rings. Pick one, two or all three; it stays one icon. |
 | Temperature (optional) | Off (the default), Auto, CPU, GPU, SSD or Board. See below. |
 | Show CPU Temperature… | Shown while temperatures are on but the CPU can't be read; explains how to fix that |
 | Open at Login | Starts PC Vitals as a normal user when you sign in |
@@ -92,7 +87,7 @@ Each release also lists SHA-256 checksums in `SHA256SUMS.txt`. In PowerShell: `G
 
 ## Optional: temperatures
 
-PC Vitals is about CPU and memory. Temperatures are an extra you can turn on: choose **Temperature (optional) → Auto** in the menu, or click the line at the bottom of the details panel. Then the panel gets a temperature card with a source picker (Auto, CPU, GPU, SSD, Board, Off) and fan speeds. The centre dot also turns blue or red when the chosen sensor runs warm or hot, and you can add °C to the numbers in the tray icon.
+PC Vitals is about CPU and memory. Temperatures are an extra you can turn on: choose **Temperature (optional) → Auto** in the menu, or click the line at the bottom of the details panel. Then the panel gets a temperature card with a source picker (Auto, CPU, GPU, SSD, Board, Off) and fan speeds. The centre dot also turns blue or red when the chosen sensor runs warm or hot, and the pill style of the floating gauge adds the temperature to its numbers.
 
 The readings come from [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), which is built in:
 

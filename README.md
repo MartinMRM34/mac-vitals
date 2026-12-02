@@ -26,7 +26,7 @@ Vitals is free, so it isn't signed with a paid Apple or Microsoft certificate, a
 
 ## What you get
 
-- **CPU and memory, always visible:** a live gauge in the menu bar or taskbar, with optional numbers (`18% · 38.6G`). On Windows it's a single tray icon that shows either the gauge or the numbers.
+- **CPU and memory, always visible:** a live gauge in the menu bar or taskbar, with optional numbers (`18% · 38.6G`). On Windows it's a single tray icon, and the floating gauge can show the numbers.
 - **A floating gauge:** the outer ring is CPU, the inner ring is memory, and the centre dot turns blue, then red, when your computer is under strain. Clicks pass through it, and it fades when your pointer comes near. On Windows it can also be a pill with the numbers, like the Mac menu bar.
 - **A details view:** a 3-minute history, a memory breakdown (like Activity Monitor's or Task Manager's), memory pressure, and your busiest apps by CPU or memory.
 - **Light on your computer:** it reads system counters every 2 seconds and barely registers in its own CPU list.

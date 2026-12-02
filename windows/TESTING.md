@@ -31,8 +31,7 @@ Then: right-click the zip → **Extract All…** → into `%LOCALAPPDATA%\PC Vit
 - [ ] Hover: tooltip reads `PC Vitals` / `CPU 12% · RAM 17.6 of 31.8 GB`, with no temperature (temperatures are off by default).
 - [ ] Switch Windows to **light** mode (Settings → Personalization → Colors → Light). The icon turns black on the light taskbar within a few seconds. Switch back.
 - [ ] Right-click menu opens, looks dark (in dark mode), and every item does what its name says.
-- [ ] **Numbers in Taskbar Icon** → CPU %: the same tray icon (no new one, nothing new to pin) turns into one big number with an indigo bar under it. Add Memory: two rows, each with a coloured mark on the left (indigo, teal). Temperature is greyed out while temperatures are off; with it on, three rows. Turn them all off: the rings come back.
-- [ ] Numbers stay readable and crisp at your scaling, in light and dark mode: CPU at 100 % shows `99`, memory under 10 GB shows one decimal. The tooltip still lists every reading.
+- [ ] There is exactly one PC Vitals tray icon, always the two-ring gauge, easy to spot even when CPU and memory are low. The tooltip lists every reading.
 - [ ] If you had pinned the icon to the taskbar with an older version, it is still pinned after updating.
 - [ ] **Quit PC Vitals** removes the icon immediately (no ghost icon left until you hover).
 
@@ -60,7 +59,7 @@ Then: right-click the zip → **Extract All…** → into `%LOCALAPPDATA%\PC Vit
 
 - [ ] Within ~5 seconds, the Temperature card shows **GPU** (RTX 5070) in °C, close to what NVIDIA's overlay / GPU-Z / HWiNFO shows. **Important: this is the first check of LibreHardwareMonitor on the RTX 50 series.**
 - [ ] CPU, SSD and Board show `—`, and the hint *"CPU, board and SSD sensors need PawnIO and admin rights. How to turn on…"* appears and opens the help dialog.
-- [ ] With **Auto**, the card's top-right shows `GPU 44 °C`, the tray tooltip adds `GPU 44 °C`, and the °C number icon can now be turned on.
+- [ ] With **Auto**, the card's top-right shows `GPU 44 °C`, the tray tooltip adds `GPU 44 °C`, and the pill style of the floating gauge adds `· GPU 44°`.
 - [ ] Picking **Off** in the card shrinks it back to the one-line card, greys out the °C number option, and `PCVitals` CPU use drops slightly. Pick **Auto** again for section 5.
 - [ ] GPU fan speed shows on the Fans line when the GPU fans spin (RTX cards stop their fans when cool — then nothing is shown, which is correct).
 
